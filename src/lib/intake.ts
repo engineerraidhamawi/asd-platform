@@ -9,7 +9,7 @@ export function scope(role: string, id: string) {
 export function summarize(input: unknown) {
   if (!input || typeof input !== 'object' || Array.isArray(input) || Object.keys(input).length !== 40) return null
   const answers = input as Record<string, number>
-  const sections = []
+  const sections: {part:string,count:number,frequencies:Record<number,number>}[] = []
   for (const [part, count, min, max] of [['mchat',20,0,2],['srs',10,1,5],['rbsr',10,0,3]] as const) {
     const frequencies: Record<number, number> = {}
     for (let i=0; i<count; i++) {
