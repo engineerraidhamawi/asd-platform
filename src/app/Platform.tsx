@@ -165,7 +165,7 @@ export default function PlatformPage() {
         {!isAssessmentFlow && (
           <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
         )}
-        <main className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6">
+        <main data-view={currentView} className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6">
           {renderMainView()}
         </main>
       </div>

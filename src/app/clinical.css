@@ -149,3 +149,98 @@
 .dark .general .bg-teal-50{color:#134e4a}
 .dark .general aside button:hover{background:#00766e}
 .dark .c-menu .active{color:white}
+
+/* Compact by default. Keep form controls usable on touchscreens. */
+:is(.clinic,.general,.login-clinic):not(.roomy){
+  --pad:10px;--row:5px;--card-spacing:10px;
+  font-size:14px;line-height:1.45;
+}
+:is(.clinic,.general,.login-clinic):not(.roomy) [data-slot=card]{
+  --card-spacing:10px;padding:0;gap:0;border-radius:9px;background-color:var(--surface,#fff)
+}
+:is(.clinic,.general,.login-clinic):not(.roomy) [data-slot=card-content]{padding:10px 12px}
+:is(.clinic,.general):not(.roomy) [data-slot=card-content].p-0{padding:0;overflow-x:auto}
+:is(.clinic,.general,.login-clinic):not(.roomy) [data-slot=card-header]{padding:10px 12px 0}
+:is(.clinic,.general,.login-clinic):not(.roomy) :is(.space-y-6,.space-y-5,.space-y-4,.space-y-3)>:not(:last-child){margin-block-end:9px}
+:is(.clinic,.general,.login-clinic):not(.roomy) :is(.gap-6,.gap-5,.gap-4,.gap-3){gap:9px}
+:is(.clinic,.general):not(.roomy) main :is(h1,h2){font-size:17px;line-height:1.4;margin-block:0}
+:is(.clinic,.general):not(.roomy) main h1{font-size:19px}
+:is(.clinic,.general,.login-clinic):not(.roomy) :is(.ui-action,[data-slot=input],select){height:31px;min-height:30px;padding-block:3px;padding-inline:10px;font-size:13px;border-radius:7px;line-height:1.4}
+:is(.clinic,.general):not(.roomy) .ui-action:has(>svg:only-child){padding-inline:8px}
+:is(.clinic,.general):not(.roomy) :is(th,td){padding:5px 8px;font-size:13px;vertical-align:middle}
+:is(.clinic,.general):not(.roomy) main :is(.p-6,.p-5,.p-4,.p-8):not([data-slot]){padding:10px}
+:is(.clinic,.general):not(.roomy) main :is(.py-16,.py-12,.py-10,.py-8){padding-block:16px}
+:is(.clinic,.general):not(.roomy) main :is(.mb-6,.mb-5,.mb-4){margin-bottom:8px}
+:is(.clinic,.general):not(.roomy) main :is(.text-3xl,.text-2xl){font-size:21px;line-height:1.25}
+.clinic:not(.roomy) .c-main,.general:not(.roomy) main{padding:12px 16px}
+.clinic:not(.roomy) .c-head{height:46px;padding:5px 16px;gap:14px}
+.clinic:not(.roomy) .c-search{padding:4px 9px;max-width:340px}
+.clinic:not(.roomy) .c-menu button{font-size:14px;padding:9px 10px}
+.clinic.narrow .c-menu button{font-size:0}
+.clinic:not(.roomy) .c-brand{padding:4px 0 15px}
+.clinic:not(.roomy) .c-title{margin-bottom:10px}
+.clinic:not(.roomy) .c-title h1{font-size:22px}
+.clinic:not(.roomy) .c-title p{font-size:13px}
+.clinic:not(.roomy) .c-actions button{min-height:32px;font-size:13px;padding:5px 11px}
+.clinic:not(.roomy) .c-tiles{padding:8px 0;margin-bottom:12px}
+.clinic:not(.roomy) .c-tile{font-size:13px;padding:3px}
+.clinic:not(.roomy) .c-tile strong{font-size:21px}
+.clinic:not(.roomy) .c-tile svg{width:20px;height:20px}
+.clinic:not(.roomy) .c-sub{margin-bottom:7px}
+.clinic:not(.roomy) .c-grid{gap:12px;margin-bottom:0}
+.clinic:not(.roomy) .c-detail{gap:7px}
+.clinic:not(.roomy) .c-detail dl{padding-block:9px;gap:6px}
+.clinic:not(.roomy) .c-detail li{padding-bottom:10px}
+.clinic:not(.roomy) .c-primary{padding:7px 12px}
+.clinic:not(.roomy) .c-pages{margin-top:9px}
+.clinic:not(.roomy) .c-filter button{min-height:27px;padding:3px 8px}
+.general:not(.roomy) header>div{height:46px}
+.general:not(.roomy) footer{padding-block:5px}
+.general:not(.roomy) aside button{padding-block:8px}
+.general:not(.roomy) main[data-view=consent] [data-slot=card-content]{align-items:center;padding:7px 10px}
+.general:not(.roomy) main[data-view=consent] .w-12,.general:not(.roomy) main .w-10.h-10{width:32px;height:32px}
+.general:not(.roomy) main[data-view=consent] .pt-4{padding-top:4px}
+.general:not(.roomy) main[data-view=assess-questionnaire] button{padding-block:8px}
+.general:not(.roomy) main details{padding:9px}
+.login-clinic [data-slot=card] form{padding:5px}
+.login-clinic .w-\[54px\]{width:44px;height:44px}
+.dark :is(.clinic,.general,.login-clinic){--surface:#122a3d}
+.directory .patient-rows{border:1px solid var(--line,#d5e2ed);border-radius:9px;background:var(--surface,#fff);overflow:hidden}
+.directory .patient-entry{padding:0;border:0;box-shadow:none;border-radius:0;overflow:visible}
+.directory .patient-entry+.patient-entry{border-top:1px solid var(--line,#d5e2ed)}
+:is(.clinic,.general):not(.roomy) .directory .patient-entry{border-radius:0;box-shadow:none;margin:0}
+:is(.clinic,.general):not(.roomy) .directory .patient-entry>[data-slot=card-content]{padding:5px 11px}
+.directory .patient-entry:hover>[data-slot=card-content]{background:#08796909}
+.directory .patient-entry .patient-id{display:flex;align-items:center;gap:14px;flex:1;min-width:0}
+.directory .patient-id button{max-width:100%;text-align:start}
+.directory .patient-id>div{margin:0}
+.directory .patient-entry .patient-avatar{width:29px;height:29px}
+.directory .patient-actions{gap:5px}
+.directory .patient-actions .ui-action{min-width:30px;box-shadow:none;height:29px}
+.directory .directory-heading{display:flex;align-items:center;gap:10px}
+.directory .directory-heading p{margin:0;font-size:12px}
+.directory nav{display:flex;align-items:center;flex-wrap:wrap;gap:8px;font-size:12px}
+.directory .directory-tools{display:flex;align-items:center;flex-wrap:wrap;gap:8px}
+.directory .directory-tools>div:first-child{min-width:160px;max-width:420px}
+.directory .directory-tools input{padding-inline-start:32px!important}
+@media(max-width:900px){
+  .general:not(.roomy) main{padding:10px 10px 76px}
+  .clinic:not(.roomy) .c-main{padding:10px}
+  .directory .patient-entry .patient-id{display:block}
+  .clinic.narrow .c-menu.visible button{font-size:14px}
+  .clinic:not(.roomy) .c-head{gap:8px}
+}
+@media(max-width:700px){
+  .clinic:not(.roomy) .c-head,.general:not(.roomy) header>div{height:auto;padding:6px 10px}
+  .clinic:not(.roomy) .c-search{max-width:none}
+  .directory .patient-summary{flex-wrap:wrap}
+  .directory .patient-summary>div:first-child{min-width:132px}
+  .directory .patient-actions{margin-inline-start:auto}
+  .directory .patient-entry .patient-avatar{display:none}
+  .directory .patient-id span.flex{display:none}
+  .directory .directory-tools>div:first-child{flex-basis:100%}
+  .directory .directory-heading{gap:5px}
+  .directory .patient-actions .ui-action{min-height:32px;padding:4px 6px!important}
+  :is(.clinic,.general,.login-clinic):not(.roomy) :is([data-slot=input],select){font-size:16px;height:35px}
+  :is(.clinic,.general):not(.roomy) main .c-scroll td{padding:4px 2px}
+}

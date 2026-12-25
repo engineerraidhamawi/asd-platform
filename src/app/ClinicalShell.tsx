@@ -110,18 +110,18 @@ export function ClinicalShell({children,logout}:{children:ReactNode,logout:()=>v
     {menu&&<button className="c-shade" aria-label="Close" onClick={()=>setMenu(false)}/>}
     <aside className={menu?'c-menu visible':'c-menu'}>
       <div className="c-brand"><Brain size={58} strokeWidth={1.6}/><strong>ASD</strong><span>{tr('منصة التنميط الرقمي','Digital Phenotyping')}</span></div>
-      {nav.map(([key,Icon,label])=><button key={key} title={label} aria-label={label} className={view===key||(key==='patients'&&['choose-patient','register-patient','patient-detail'].includes(view))?'active':''} onClick={()=>go(key)}><Icon/>{label}</button>)}
+      {nav.map(([key,Icon,label])=><button data-nav={key} key={key} title={label} aria-label={label} className={view===key||(key==='patients'&&['choose-patient','register-patient','patient-detail'].includes(view))?'active':''} onClick={()=>go(key)}><Icon/>{label}</button>)}
       <button aria-label={settings} title={settings} className="c-settings" onClick={()=>go('profile')}><Settings/>{settings}</button>
     </aside>
     <div className="c-area">
       <header className="c-head">
         <button aria-label="Menu" className="c-toggle" onClick={()=>setMenu(!menu)}><Menu/></button>
         <button className="c-collapse" title={tr('طي القائمة','Toggle navigation')} onClick={()=>collapse(!collapsed)}><PanelRight/></button>
-        <div className="c-search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setQuery('')}}>
+        {['patients','choose-patient','register-patient'].includes(view)?<div style={{marginInlineEnd:'auto'}}/>:<div className="c-search" onBlur={e=>{if(!e.currentTarget.contains(e.relatedTarget))setQuery('')}}>
           <Search size={19}/><input value={query} onChange={e=>setQuery(e.target.value)} placeholder={tr('البحث عن مريض','Search patients')} aria-label={tr('البحث عن مريض','Search patients')}/>
           {query&&<button onClick={()=>setQuery('')} aria-label="Clear"><X size={16}/></button>}
           {query.trim()&&<div className="c-matches">{lookupError?tr('تعذر البحث','Search failed'):!matches?'…':!matches.length?tr('لا توجد نتائج','No matches'):matches.map(p=><button key={p.id} onClick={()=>patient(p.id)}>{!privacy&&p.name} <bdi>{code(p.id)}</bdi></button>)}</div>}
-        </div>
+        </div>}
         <button title={tr('إخفاء أسماء المرضى','Mask patient names')} aria-pressed={privacy} onClick={()=>{setQuery('');useAppStore.setState({privacy:!privacy})}}>{privacy?<EyeOff/>:<Eye/>}</button>
         <button title={tr('تبديل كثافة العرض','Toggle compact spacing')} aria-pressed={comfortable} onClick={()=>useAppStore.setState({comfortable:!comfortable})}><Rows3/></button>
         <button title={tr('المظهر','Theme')} onClick={toggleDarkMode}>{darkMode?<Sun/>:<Moon/>}</button>
@@ -130,7 +130,7 @@ export function ClinicalShell({children,logout}:{children:ReactNode,logout:()=>v
         <button onClick={()=>go('profile')} aria-label={settings}><span className="c-name">{user?.name}</span><b className="c-avatar">{user?.name.trim().split(/\s+/).slice(-2).map(n=>n[0]).join('').toUpperCase()}</b></button>
         <button title={tr('تسجيل الخروج','Sign out')} aria-label={tr('تسجيل الخروج','Sign out')} onClick={logout}><LogOut size={19}/></button>
       </header>
-      <main key={view+String(privacy)+String(useAppStore.getState().selectedPatientId)} className="c-main">
+      <main data-view={view} key={view+String(privacy)+String(useAppStore.getState().selectedPatientId)} className="c-main">
         {!mode?<>{view==='choose-patient'&&<h2 className="mb-5">{tr('اختر مريضاً لبدء تقييم جديد','Select a patient to start an assessment')}</h2>}{children}</>:<>
           <div className="c-title"><div><h1>{title}</h1><p>{date(new Date())}</p></div>
             <div className="c-actions"><button onClick={()=>go('choose-patient')}><Plus/>{tr('تقييم جديد','New assessment')}</button><button onClick={()=>go('register-patient')}><UserPlus/>{tr('إضافة مريض','Add patient')}</button></div>
