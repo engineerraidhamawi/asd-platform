@@ -13,6 +13,14 @@ export function ResultsView({demo=false,answers}:{demo?:boolean,answers?:Record<
   return <section dir={dir} className="mx-auto max-w-3xl space-y-5 rounded-2xl border p-6">
     <h1 className="text-xl font-bold">{lang==='ar'?'ملخص الإجابات':'Response summary'} · 40/40</h1>
     <p>{lang==='ar'?'للمراجعة فقط. لا يُقدّم الاستبيان تشخيصاً أو درجة خطورة.':'For review only. No diagnosis or risk score is assigned.'}</p>
+    <div className="rounded-xl bg-teal-50 p-3 text-sm text-teal-900">
+      <strong>{lang==='ar'?'موجز للمراجعة':'Review brief'}</strong>
+      {summary.sections.map(({part,frequencies,count},i)=>{
+        const s=STEPS[i]
+        const v=s.scaleValues.filter(v=>frequencies[v]===Math.max(...Object.values(frequencies)))
+        return <p key={part}>{lang==='ar'?'القسم':'Section'} {i+1} · {lang==='ar'?'الأكثر تكراراً':'Most frequent'} {v.map(x=>s.scaleLabels[s.scaleValues.indexOf(x)][lang]).join(' / ')} ({frequencies[v[0]]}/{count})</p>
+      })}
+    </div>
     {summary.sections.map(({part,count,frequencies},i)=>{
       const step = STEPS[i]
       return <details key={part} className="rounded-xl border p-4">

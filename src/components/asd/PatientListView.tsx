@@ -49,7 +49,7 @@ const ASSESS_TYPE_COLORS: Record<string, string> = {
 type SortKey = 'name' | 'age' | 'date' | 'risk';
 
 export function PatientListView() {
-  const { user, navigate, setSelectedPatientId, startSession } = useAppStore();
+  const { privacy,user, navigate, setSelectedPatientId, startSession } = useAppStore();
   const { lang, t, dir } = useLanguage();
   const [patients, setPatients] = useState<PatientWithSessions[]>([]);
   const [search, setSearch] = useState('');
@@ -257,7 +257,7 @@ export function PatientListView() {
           <p className="text-sm text-gray-500 mt-1">{sorted.length} {lang === 'ar' ? '\u0645\u0631\u064a\u0636' : 'patients'}</p>
         </div>
         <div className="flex gap-2">
-          {patients.length > 0 && (
+          {!privacy && patients.length > 0 && (
             <Button variant="outline" onClick={handleExportCSV} className="gap-2">
               <Download className="w-4 h-4" /> {t('exportData')}
             </Button>
@@ -348,10 +348,10 @@ export function PatientListView() {
                     <div className="flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 flex-1 min-w-0">
                         <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center flex-shrink-0">
-                          <span className="text-sm font-bold text-white">{patient.name.charAt(0)}</span>
+                          <span className="text-sm font-bold text-white">{privacy?'•':patient.name.charAt(0)}</span>
                         </div>
                         <div className="min-w-0">
-                          <button onClick={() => handleViewPatient(patient.id)} className="text-sm font-semibold text-gray-900 hover:text-emerald-600 transition-colors text-left truncate block">{patient.name}</button>
+                          <button onClick={() => handleViewPatient(patient.id)} className="text-sm font-semibold text-gray-900 hover:text-emerald-600 transition-colors text-left truncate block">{privacy?'ASD-'+patient.id.slice(-8).toUpperCase():patient.name}</button>
                           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                             <span className="text-xs text-gray-500">{t(patient.gender === 'male' ? 'male' : 'female')} · {patient.age} {lang === 'ar' ? 'سنوات' : 'years'}</span>
                             {assessTypes.length > 0 && (
@@ -369,9 +369,9 @@ export function PatientListView() {
                           <span className={`text-[10px] px-2 py-1 rounded-full border ${risk.bg} font-medium`}>{risk[lang]} · {lastResult!.riskScore}%</span>
                         )}
                         <Button size="sm" variant="outline" className="gap-1 text-xs" onClick={() => handleViewPatient(patient.id)}><Eye className="w-3 h-3" /></Button>
-                        <Button size="sm" variant="outline" className="gap-1 text-xs" onClick={() => handleStartEdit(patient)}><Pencil className="w-3 h-3" /></Button>
-                        <Button size="sm" className="gap-1 text-xs bg-emerald-600 hover:bg-emerald-700" onClick={() => handleStartAssessment(patient)}><Activity className="w-3 h-3" /></Button>
-                        <Button size="sm" variant="ghost" className="text-gray-400 hover:text-red-500" onClick={() => handleDelete(patient.id, patient.name)}><Trash2 className="w-3 h-3" /></Button>
+                        <Button size="sm" variant="outline" className="gap-1 text-xs" disabled={privacy} onClick={() => handleStartEdit(patient)}><Pencil className="w-3 h-3" /></Button>
+                        <Button size="sm" className="gap-1 text-xs bg-emerald-600 hover:bg-emerald-700" onClick={() => handleStartAssessment(patient)}><Activity className="w-3 h-3" />{lang==='ar'?'بدء':'Start'}</Button>
+                        <Button size="sm" variant="ghost" className="text-gray-400 hover:text-red-500" disabled={privacy} onClick={() => handleDelete(patient.id, patient.name)}><Trash2 className="w-3 h-3" /></Button>
                       </div>
                     </div>
                   )}

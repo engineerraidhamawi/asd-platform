@@ -57,7 +57,7 @@ export function LoginView() {
   };
 
   return (
-    <div className='min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-[#F0F7FF] dark:bg-slate-950' dir={dir}>
+    <div className='login-clinic min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-[#F0F7FF] dark:bg-slate-950' dir={dir}>
       {/* Background decorative elements */}
       <div className='absolute inset-0 overflow-hidden pointer-events-none'>
         <div className='absolute -top-40 -right-40 w-96 h-96 rounded-full bg-gradient-to-br from-sky-200/20 to-cyan-200/20 blur-3xl' />
@@ -82,17 +82,17 @@ export function LoginView() {
         {darkMode ? <Sun className='w-[18px] h-[18px]' /> : <Moon className='w-[18px] h-[18px]' />}
       </button>
 
-      <div className='w-full max-w-md space-y-6 relative z-10'>
+      <div className='w-full max-w-sm space-y-4 relative z-10'>
         {/* Logo */}
         <div className='text-center space-y-4'>
           <div className='relative inline-block'>
-            <div className='w-[72px] h-[72px] rounded-2xl bg-gradient-to-br from-sky-400 via-cyan-400 to-teal-400 flex items-center justify-center mx-auto shadow-2xl shadow-sky-500/25 rotate-3 hover:rotate-0 transition-transform duration-500'>
+            <div className='w-[54px] h-[54px] rounded-2xl bg-gradient-to-br from-teal-600 via-teal-700 to-teal-800 flex items-center justify-center mx-auto shadow-2xl shadow-sky-500/25 rotate-3 hover:rotate-0 transition-transform duration-500'>
               <Brain className='w-9 h-9 text-white' />
             </div>
             <div className='absolute -inset-4 rounded-3xl bg-gradient-to-br from-sky-300/20 to-teal-300/20 blur-2xl -z-10' />
           </div>
           <div>
-            <h1 className='text-2xl font-bold text-slate-800 tracking-tight'>{t('welcomeBack')}</h1>
+            <h1 className='text-xl font-bold text-slate-800 tracking-tight'>{t('welcomeBack')}</h1>
             <p className='text-sm text-slate-500 mt-1.5'>{t('loginDesc')}</p>
           </div>
         </div>
@@ -137,7 +137,7 @@ export function LoginView() {
               <Button
                 type='submit'
                 disabled={loading}
-                className='w-full h-12 bg-gradient-to-r from-sky-500 to-cyan-500 hover:from-sky-600 hover:to-cyan-600 shadow-lg shadow-sky-500/25 rounded-xl text-sm font-medium transition-all'
+                className='w-full h-10 bg-teal-700 hover:bg-teal-800 shadow-lg shadow-sky-500/25 rounded-xl text-sm font-medium transition-all'
               >
                 {loading ? (
                   <div className='w-4 h-4 border-2 border-white/30 border-t-white rounded-full animate-spin' />

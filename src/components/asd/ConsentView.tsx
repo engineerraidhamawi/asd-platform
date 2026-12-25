@@ -9,7 +9,7 @@ import { Shield, Lock, Eye, Trash2, Server, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 
 export function ConsentView({demo=false}:{demo?:boolean}) {
-  const { navigate, sessionId, patientName } = useAppStore();
+  const { navigate, sessionId, privacy, patientName } = useAppStore();
   const { lang, t, dir } = useLanguage();
   const [agreed, setAgreed] = useState([false, false, false, false, false]);
   const [submitting, setSubmitting] = useState(false);
@@ -22,7 +22,7 @@ export function ConsentView({demo=false}:{demo?:boolean}) {
     setSubmitting(true);
     try {
       if (!demo) {
-        const res = await apiFetch('/api/sessions',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId,agreed})})
+        const res = await apiFetch('/api/sessions',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId,agreed,autosave:true})})
         if (!res.ok) throw Error()
       }
       navigate('assess-questionnaire')
@@ -32,7 +32,7 @@ export function ConsentView({demo=false}:{demo?:boolean}) {
   const PRINCIPLES = [
     {icon:Lock,title_ar:'التفويض',title_en:'Authority',desc_ar:'لدي صلاحية تقديم هذه المعلومات.',desc_en:'I am authorized to provide these observations.'},
     {icon:Eye,title_ar:'الهدف',title_en:'Purpose',desc_ar:'هذا الاستبيان لجمع الملاحظات فقط ولا يقدم تشخيصاً.',desc_en:'This form collects observations only. It provides no diagnosis.'},
-    {icon:Server,title_ar:'التخزين',title_en:'Storage',desc_ar:'تُحفظ الإجابات على الخادم عند الإرسال خارج العرض التجريبي.',desc_en:'Outside the demo, submitted answers are stored on the server.'},
+    {icon:Server,title_ar:'التخزين',title_en:'Storage',desc_ar:'تُحفظ الإجابات تلقائياً على الخادم كمسودة قبل الإرسال، وتبقى عند التوقف. لا حفظ في العرض التجريبي.',desc_en:'Outside the demo, answers are automatically saved on the server as a draft and retained if you stop before submission.'},
     {icon:Shield,title_ar:'المراجعة',title_en:'Review',desc_ar:'يمكن للمختص المسؤول ومدير النظام مراجعة الإجابات.',desc_en:'The responsible clinician and administrator can review submitted answers.'},
     {icon:Trash2,title_ar:'المشاركة',title_en:'Participation',desc_ar:'أشارك طوعاً ويمكنني التوقف قبل الإرسال.',desc_en:'I participate voluntarily and may stop before submitting.'}
   ]
@@ -49,8 +49,8 @@ export function ConsentView({demo=false}:{demo?:boolean}) {
         </h1>
         <p className='text-gray-500 text-sm'>
           {lang === 'ar'
-            ? `قبل بدء تقييم ${patientName}، يرجى الاطلاع على سياسة الخصوصية والموافقة`
-            : `Before assessing ${patientName}, please review the privacy policy and consent`
+            ? `قبل بدء تقييم ${privacy?'':patientName}، يرجى الاطلاع على سياسة الخصوصية والموافقة`
+            : `Before assessing ${privacy?'':patientName}, please review the privacy policy and consent`
           }
         </p>
       </div>
