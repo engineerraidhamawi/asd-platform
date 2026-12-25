@@ -34,6 +34,8 @@ export interface UserInfo {
 interface AppState {
   currentView: ViewType;
   lang: 'ar' | 'en';
+  privacy:boolean;
+  comfortable:boolean;
   darkMode: boolean;
   user: UserInfo | null;
   sessionId: string | null;
@@ -62,7 +64,7 @@ interface AppState {
 export const useAppStore = create<AppState>((set) => ({
   currentView: 'login',
   lang: 'ar',
-  darkMode: false,
+  privacy:false, comfortable:false, darkMode: false,
   user: null,
   sessionId: null,
   patientId: null,

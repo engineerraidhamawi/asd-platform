@@ -62,9 +62,21 @@ try {
   const sid=(await (await request('sessions',doctor.cookie,{patientId:own.id},'POST',201)).json()).id
   const list=async mode=>(await (await request('sessions?mode='+mode,doctor.cookie)).json()).rows
   assert.equal((await list('queue'))[0].status,'pending')
-  await request('sessions',doctor.cookie,{sessionId:sid,agreed:Array(5).fill(true)},'PATCH')
+  await request('sessions',doctor.cookie,{sessionId:sid,autosave:true,agreed:Array(5).fill(true)},'PATCH')
   assert.equal((await list('open'))[0].resumable,true)
-  await request('assessments',doctor.cookie,{...data,sessionId:sid},'POST',201)
+  const draft={sessionId:sid,answers:{mchat_0:1},revision:0}
+  await request('assessments',doctor.cookie,draft,'PATCH')
+  await request('assessments',doctor.cookie,draft,'PATCH',409)
+  await request('assessments',patient.cookie,draft,'PATCH',409)
+  await request('assessments',doctor.cookie,{...draft,answers:{bad:3}},'PATCH',422)
+  const restored=await (await request('assessments?draft=1&sessionId='+sid,doctor.cookie)).json()
+  assert.deepEqual(restored.answers,draft.answers)
+  await request('assessments',doctor.cookie,{...data,sessionId:sid,revision:0},'POST',409)
+  await request('assessments',doctor.cookie,{...data,sessionId:sid,revision:1},'POST',201)
+  assert.equal(await db.assessment.count({where:{type:'draft'}}),0)
+  assert.equal((await list('reports&filter=review')).length,1)
+  await request('sessions',doctor.cookie,{sessionId:sid},'PUT')
+  assert.equal((await list('reports&filter=review')).length,0)
   assert.equal((await list('queue')).length,0)
   assert.equal((await list('reports'))[0].id,sid)
   assert.equal((await list('history')).length,1)

@@ -2,6 +2,8 @@
 import {useEffect,useState} from 'react'
 import {useLanguage} from '@/hooks/useLanguage'
 import {useAppStore} from '@/store/useAppStore'
+import {STEPS} from '@/lib/questions'
+import {summarize} from '@/lib/intake'
 import {ResultsView} from './ResultsView'
 
 type Patient = {id:string,name:string,age:number,gender:string,notes:string,sessions:{id:string,status:string,createdAt:string}[]}
@@ -11,21 +13,43 @@ async function request(url:string,init?:RequestInit){
   return r.json()
 }
 export function PatientDetailView(){
-  const {selectedPatientId,navigate,startSession} = useAppStore()
+  const {privacy,selectedPatientId,navigate,startSession} = useAppStore()
   const {lang,dir} = useLanguage()
   const [patient,setPatient] = useState<Patient>()
   const [answers,setAnswers] = useState<Record<string,number>>()
   const [error,setError] = useState(false)
   const [busy,setBusy] = useState(false)
+  const [compare,setCompare]=useState<{before:Record<string,number>,after:Record<string,number>,dates:string[]}>()
   const ar = lang==='ar'
   useEffect(()=>{
     let active = true
     request('/api/patients/'+selectedPatientId).then(p=>{if(active)setPatient(p)}).catch(()=>{if(active)setError(true)})
     return ()=>{active=false}
   },[selectedPatientId])
+  async function compareLatest(){
+    if(!patient)return
+    setBusy(true);setError(false);setAnswers(undefined)
+    try{
+      const sets:{answers:Record<string,number>,date:string}[]=[]
+      for(const s of patient.sessions.filter(s=>s.status==='completed').slice(0,10)){
+        const rows=await request('/api/assessments?sessionId='+s.id)
+        for(const row of rows){
+          let d
+          try{d=JSON.parse(row.rawData)}catch{continue}
+          if(d?.summary?.version==='intake-v1'&&summarize(d.answers)){
+            sets.push({answers:d.answers,date:new Date(row.createdAt).toLocaleString(lang)})
+            break
+          }
+        }
+        if(sets.length===2)break
+      }
+      if(sets.length<2)throw Error()
+      setCompare({before:sets[1].answers,after:sets[0].answers,dates:[sets[1].date,sets[0].date]})
+    }catch{setError(true)}finally{setBusy(false)}
+  }
   async function open(id?:string){
     if (!patient || busy) return
-    setBusy(true); setError(false); setAnswers(undefined)
+    setCompare(undefined);setBusy(true); setError(false); setAnswers(undefined)
     try {
       if (id) {
         const rows = await request('/api/assessments?sessionId='+id)
@@ -42,13 +66,29 @@ export function PatientDetailView(){
     <button onClick={()=>navigate('patients')}>{ar?'المرضى':'Patients'}</button>
     {error && <p role="alert">{ar?'تعذر فتح الجلسة أو لا يوجد ملخص متوافق':'Session unavailable or no compatible summary'}</p>}
     {patient && <>
-      <h1 className="text-2xl font-bold">{patient.name} · {patient.age}</h1>
-      <p>{patient.notes}</p>
+      <h1 className="text-2xl font-bold">{privacy?'ASD-'+patient.id.slice(-8).toUpperCase():patient.name+' · '+patient.age}</h1>
+      {!privacy&&<p>{patient.notes}</p>}
       <button className="rounded-lg bg-teal-700 px-4 py-2 text-white" disabled={busy} onClick={()=>open()}>{ar?'استبيان جديد':'New questionnaire'}</button>
+      {patient.sessions.filter(s=>s.status==='completed').length>=2&&<button className="mx-3 text-teal-700" disabled={busy} onClick={compareLatest}>{ar?'مقارنة آخر استبيانين متوافقين':'Compare latest compatible responses'}</button>}
+      {compare&&<section className="c-panel">
+        <h2>{ar?'التغير في الإجابات':'Response changes'}</h2>
+        <p>{compare.dates.join(' / ')}</p>
+        <p>{Object.keys(compare.before).filter(k=>compare.before[k]!==compare.after[k]).length} / 40 {ar?'إجابات مختلفة':'answers changed'}</p>
+        {STEPS.map(s=>s.questions.map((q,i)=>{
+          const key=s.key+'_'+i,b=compare.before[key],a=compare.after[key]
+          return b===a?null:<div className="border-t py-2" key={key}>{q[lang]} <strong>{s.scaleLabels[s.scaleValues.indexOf(b)][lang]} {ar?'←':'→'} {s.scaleLabels[s.scaleValues.indexOf(a)][lang]}</strong></div>
+        }))}
+      </section>}
       {answers && <ResultsView answers={answers}/>}
       {patient.sessions.map(s=><div className="flex justify-between rounded-xl border p-4" key={s.id}>
         {new Date(s.createdAt).toLocaleString(lang)}
-        {s.status==='completed'?<button disabled={busy} onClick={()=>open(s.id)}>{ar?'عرض الإجابات':'Review responses'}</button>:<span>{ar?'غير مكتمل':'Incomplete'}</span>}
+        {s.status==='completed'?<button disabled={busy} onClick={()=>open(s.id)}>{ar?'عرض الإجابات':'Review responses'}</button>:<button disabled={busy} onClick={async()=>{
+          if(s.status!=='pending'){
+            try{await request('/api/assessments?draft=1&sessionId='+s.id)}catch{setError(true);return}
+          }
+          startSession(s.id,patient.id,patient.name,patient.age,patient.gender)
+          if(s.status!=='pending')navigate('assess-questionnaire')
+        }}>{s.status==='pending'?(ar?'مراجعة الموافقة':'Review consent'):(ar?'متابعة':'Continue')}</button>}
       </div>)}
     </>}
   </section>

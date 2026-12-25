@@ -1,7 +1,7 @@
 'use client';
 import { apiFetch } from "@/lib/api";
 
-import { useState } from 'react';
+import { useState,useEffect } from 'react';
 import { useAppStore } from '@/store/useAppStore';
 import { useLanguage } from '@/hooks/useLanguage';
 import { Button } from '@/components/ui/button';
@@ -26,10 +26,47 @@ export function QuestionnaireView({demo=false}:{demo?:boolean}) {
   const answerKey = `${step.key}_${currentQ}`;
   const selectedValue = questionnaireData[answerKey];
 
-  const selectAnswer = (value: number) => {
-    if (submitting) return;
-    setQuestionnaireData({ ...questionnaireData, [answerKey]: value });
-  };
+  const [phase,setPhase]=useState(demo?'manual':'loading')
+  const [revision,setRevision]=useState(0)
+  const ar=lang==='ar'
+  useEffect(()=>{
+    if(demo||!sessionId)return
+    const ctrl=new AbortController()
+    apiFetch('/api/assessments?draft=1&sessionId='+sessionId,{signal:ctrl.signal})
+      .then(r=>r.ok?r.json():Promise.reject())
+      .then(d=>{
+        if(ctrl.signal.aborted)return
+        if(!d.enabled){setPhase('manual');return}
+        setRevision(d.revision)
+        setQuestionnaireData(d.answers)
+        let index=STEPS.findIndex(s=>s.questions.some((_,q)=>d.answers[s.key+'_'+q]===undefined))
+        if(index<0)index=STEPS.length-1
+        const section=STEPS[index]
+        const next=section.questions.findIndex((_,q)=>d.answers[section.key+'_'+q]===undefined)
+        setQuestionnaireStep(index)
+        setCurrentQ(next<0?section.questions.length-1:next)
+        setPhase('ready')
+      }).catch(()=>{if(!ctrl.signal.aborted)setPhase('blocked')})
+    return ()=>ctrl.abort()
+  },[demo,sessionId,setQuestionnaireStep,setQuestionnaireData])
+  async function save(answers:Record<string,number>){
+    setPhase('saving')
+    try{
+      const res=await apiFetch('/api/assessments',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId,revision,answers})})
+      if(res.status===409){setPhase('blocked');return}
+      if(!res.ok)throw Error()
+      setRevision((await res.json()).revision)
+      setPhase('ready')
+    }catch{setPhase('failed')}
+  }
+  const selectAnswer=(value:number)=>{
+    if(submitting||phase==='saving'||phase==='failed')return
+    const answers={...questionnaireData,[answerKey]:value}
+    setQuestionnaireData(answers)
+    if(phase==='ready')void save(answers)
+  }
+  if(phase==='loading')return <p role="status">{ar?'جارٍ استعادة الإجابات…':'Restoring answers…'}</p>
+  if(phase==='blocked')return <button onClick={()=>navigate('dashboard')}>{ar?'تعذر المزامنة. عُد وافتح الجلسة من جديد.':'Could not sync. Return and reopen the session.'}</button>
 
   const goNext = () => {
     if (currentQ < totalQuestions - 1) {
@@ -41,13 +78,13 @@ export function QuestionnaireView({demo=false}:{demo?:boolean}) {
     if (currentQ > 0) {
       setCurrentQ(currentQ - 1);
     } else if (questionnaireStep > 0) {
-      setQuestionnaireStep(questionnaireStep - 1);
+      setCurrentQ(0); setQuestionnaireStep(questionnaireStep - 1);
     }
   };
 
   const goNextStep = () => {
     if (questionnaireStep < STEPS.length - 1) {
-      setQuestionnaireStep(questionnaireStep + 1);
+      setCurrentQ(0); setQuestionnaireStep(questionnaireStep + 1);
     }
   };
 
@@ -61,7 +98,7 @@ export function QuestionnaireView({demo=false}:{demo?:boolean}) {
       if (!demo) {
         const res = await apiFetch('/api/assessments', {
           method:'POST', headers:{'Content-Type':'application/json'},
-          body:JSON.stringify({sessionId,type:'questionnaire',rawData:questionnaireData})
+          body:JSON.stringify({sessionId,revision,type:'questionnaire',rawData:questionnaireData})
         })
         if (!res.ok || (await res.json()).version !== 'intake-v1') throw Error()
       }
@@ -90,10 +127,15 @@ export function QuestionnaireView({demo=false}:{demo?:boolean}) {
 
   const isLastStep = questionnaireStep === STEPS.length - 1;
   const isLastQuestion = currentQ === totalQuestions - 1;
-  const canSubmit = isLastStep && totalAnswered === totalAllQuestions;
+  const canSubmit = (phase==="manual"||phase==="ready") && isLastStep && totalAnswered === totalAllQuestions;
 
   return (
     <div className='space-y-6 max-w-3xl mx-auto' dir={dir}>
+      {!demo&&<div className="flex justify-between items-center text-sm" role="status">
+        {phase==='failed'?<button onClick={()=>save(questionnaireData)}>{ar?'تعذر الحفظ. إعادة المحاولة':'Save failed. Retry'}</button>:
+        phase==='saving'?(ar?'جارٍ الحفظ…':'Saving…'):phase==='manual'?(ar?'الحفظ عند الإرسال فقط':'Saved only on submission'):revision?(ar?'حُفظت المسودة':'Draft saved'):(ar?'الحفظ التلقائي مفعّل':'Autosave on')}
+        {phase==='ready'&&<button disabled={submitting} onClick={()=>navigate('dashboard')}>{ar?'متابعة لاحقاً':'Continue later'}</button>}
+      </div>}
       {failed && <p role="alert">{lang==='ar'?'تعذر تأكيد الحفظ. تحقق من الجلسة قبل المحاولة مجدداً.':'Save unconfirmed. Check the session before retrying.'}</p>}
       {/* Header */}
       <div className='flex items-center justify-between'>
@@ -154,7 +196,7 @@ export function QuestionnaireView({demo=false}:{demo?:boolean}) {
               return (
                 <button
                   key={value}
-                  onClick={() => selectAnswer(value)}
+                  disabled={phase==='saving'||phase==='failed'||submitting} onClick={() => selectAnswer(value)}
                   className={`flex-1 min-w-[80px] px-4 py-3 rounded-xl text-sm font-medium border-2 transition-all ${
                     isSelected
                       ? 'bg-emerald-600 text-white border-emerald-600 shadow-md shadow-emerald-500/20'
@@ -228,7 +270,7 @@ export function QuestionnaireView({demo=false}:{demo?:boolean}) {
               key={s.key}
               onClick={() => {
                 if (isComplete || i < questionnaireStep) {
-                  setQuestionnaireStep(i);
+                  setCurrentQ(0);setQuestionnaireStep(i);
                 }
               }}
               className={`p-3 rounded-xl border text-center transition-all ${

@@ -26,12 +26,13 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
 export default function PlatformPage() {
-  const { currentView, patientName, navigate, user, setUser, darkMode, toggleDarkMode } = useAppStore();
+  const { privacy,comfortable,currentView, patientName, navigate, user, setUser, darkMode, toggleDarkMode } = useAppStore();
   const { lang, t, dir, toggleLang } = useLanguage();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenu, setMobileMenu] = useState(false);
   const [ready, setReady] = useState(false);
   const initialized = useRef(false);
+  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=dir},[lang,dir])
 
   useEffect(() => {
     if (initialized.current) return;
@@ -79,7 +80,7 @@ export default function PlatformPage() {
 
   const renderMainView = () => {
     switch (currentView) {
-      case "dashboard": return <DashboardView />;
+      case "dashboard": return user?.role==='patient'?<PatientListView/>:<DashboardView />;
       case "patients": return <PatientListView />;
       case "patient-detail": return <PatientDetailView />;
       case "new-assessment": return <NewAssessmentView />;
@@ -90,7 +91,7 @@ export default function PlatformPage() {
       case "my-assessments": return <PatientListView />;
       case "consent": return <ConsentView />;
       case "assess-facial": return <ConsentView />;
-      case "assess-questionnaire": return <QuestionnaireView key={useAppStore.getState().questionnaireStep} />;
+      case "assess-questionnaire": return <QuestionnaireView key={useAppStore.getState().sessionId} />;
       case "analyzing": return <ResultsView />;
       case "results": return <ResultsView />;
       case "history": return <HistoryView />;
@@ -106,7 +107,7 @@ export default function PlatformPage() {
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-transparent" dir={dir}>
+    <div className={"general min-h-screen flex flex-col bg-transparent "+(comfortable?"roomy":"")} dir={dir}>
       <header className="bg-white border-b border-gray-200 sticky top-0 z-50">
         <div className={`${isAssessmentFlow ? "max-w-3xl" : "max-w-full"} mx-auto px-4 h-14 flex items-center justify-between`}>
           <div className="flex items-center gap-3">
@@ -122,7 +123,7 @@ export default function PlatformPage() {
               {!isAssessmentFlow && <span className="font-bold text-gray-900 text-sm hidden sm:inline">{t("platformTitle")}</span>}
             </button>
 
-            {isAssessmentFlow && patientName && (
+            {isAssessmentFlow && !privacy && patientName && (
               <div className="flex items-center gap-2 text-sm">
                 <span className="text-gray-400">.</span>
                 <span className="font-medium text-gray-700">{patientName}</span>
@@ -131,6 +132,7 @@ export default function PlatformPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            {!isAssessmentFlow&&<button className="text-xs" onClick={()=>useAppStore.setState({comfortable:!comfortable})}>{comfortable?(lang==='ar'?'مدمج':'Compact'):(lang==='ar'?'مريح':'Roomy')}</button>}
             <button
               onClick={toggleDarkMode}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
