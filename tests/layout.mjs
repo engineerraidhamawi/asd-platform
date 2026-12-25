@@ -4,6 +4,8 @@ import assert from 'node:assert/strict'
 export async function verifyLayout(origin,accounts){
   assert.equal(origin,'http://127.0.0.1:3321')
   const resolve=createRequire(process.env.HOME+'/layout.cjs').resolve
+  // Use the bundled Amazon Linux 2023 shared libraries in the isolated build container.
+  process.env.AWS_EXECUTION_ENV='AWS_Lambda_nodejs20.x'
   const chromium=(await import(pathToFileURL(resolve('@sparticuz/chromium')))).default
   const driver=(await import(pathToFileURL(resolve('playwright-core')))).default
   const browser=await driver.chromium.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true})
@@ -42,7 +44,23 @@ export async function verifyLayout(origin,accounts){
     await enter('doctor')
     await page.locator('.c-tiles').waitFor()
     await measure('dashboard')
-    for(const v of ['clinical-queue','clinical-reports','clinical-history','patients'])await view(v)
+    await page.locator('.c-settings').click()
+    await page.locator('main[data-view="profile"] input').first().waitFor()
+    await measure('profile')
+    await view('clinical-queue')
+    await view('clinical-reports')
+    await page.locator('.c-row').first().click()
+    await page.locator('main details').first().waitFor()
+    await measure('review-results')
+    await view('clinical-history')
+    await page.locator('.c-actions button').last().click()
+    await page.locator('.directory [data-slot=card] input').first().waitFor()
+    await measure('register')
+    await view('dashboard')
+    await page.locator('.c-actions button').first().click()
+    await page.locator('.patient-entry').first().waitFor()
+    await measure('choose-patient')
+    await view('patients')
     await page.locator('.patient-entry').first().waitFor()
     for(const [width,height] of [[1152,660],[1366,768],[390,844],[1152,660]]){
       await page.setViewportSize({width,height})
