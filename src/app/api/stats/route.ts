@@ -5,7 +5,7 @@ import {scope} from '@/lib/intake'
 function access(req:NextRequest) {
   const userId = req.headers.get('x-user-id') ?? ''
   const role = req.headers.get('x-user-role') ?? ''
-  return {userId,role,patient:scope(role,userId)}
+  return {userId,role,patient:role==='monitor' ? {} : scope(role,userId)}
 }
 export async function GET(req:NextRequest) {
   const {patient,role,userId} = access(req)
@@ -16,7 +16,7 @@ export async function GET(req:NextRequest) {
     db.session.count({where:{patient}}),
     db.session.count({where:{patient,status:'completed'}}),
     db.assessment.groupBy({by:['type'],where:{completed:true,session:{patient}},_count:{_all:true}}),
-    db.auditLog.findMany({where:role==='admin'?{}:{userId},orderBy:{createdAt:'desc'},take:20,
+    role==="monitor" ? [] : db.auditLog.findMany({where:role==='admin'?{}:{userId},orderBy:{createdAt:'desc'},take:20,
       select:{id:true,action:true,createdAt:true,user:{select:{name:true,role:true}}}})
   ])
   const genderDist = {male:0,female:0,...Object.fromEntries(genders.map(g=>[g.gender,g._count._all]))}

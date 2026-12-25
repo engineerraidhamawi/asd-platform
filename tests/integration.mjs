@@ -1,0 +1,71 @@
+import assert from 'node:assert/strict'
+import {spawn} from 'node:child_process'
+import {setTimeout as pause} from 'node:timers/promises'
+import {PrismaClient} from '@prisma/client'
+import bcrypt from 'bcryptjs'
+import {STEPS} from '../src/lib/questions.ts'
+import {randomUUID} from 'node:crypto'
+assert.equal(new URL(process.env.DATABASE_URL).hostname,'127.0.0.1')
+assert.equal(new URL(process.env.DATABASE_URL).pathname,'/intake_test')
+const db = new PrismaClient()
+const origin='http://127.0.0.1:3321'
+const app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3321'],{stdio:'inherit'})
+const password=randomUUID()
+async function request(path,cookie='',body,method=body?'POST':'GET',status=200){
+  const r=await fetch(origin+'/api/'+path,{method,headers:{origin,cookie,'content-type':'application/json'},body:JSON.stringify(body)})
+  if(status)assert.equal(r.status,status,path+' returned '+r.status)
+  return r
+}
+try {
+  for(let n=0;n<60;n++){
+    if(await fetch(origin).catch(()=>null))break
+    await pause(500)
+  }
+  const hash=await bcrypt.hash(password,10)
+  const accounts={}
+  for(const role of ['doctor','patient','monitor','admin']){
+    const email=role+'@example.invalid'
+    const user=await db.user.create({data:{name:role,role,email,password:hash}})
+    const r=await request('auth/login','',{email,password})
+    const cookie=r.headers.get('set-cookie').split(';')[0]
+    const me=(await (await request('auth/me',cookie)).json()).user
+    assert.equal(me.id,user.id)
+    assert.ok(!('password' in me))
+    accounts[role]={cookie,id:user.id}
+  }
+  const {doctor,patient,monitor,admin}=accounts
+  await request('users',doctor.cookie,undefined,'GET',403)
+  await request('users',admin.cookie)
+  await request('patients',monitor.cookie,undefined,'GET',403)
+  await request('stats',monitor.cookie)
+  await request('stats',doctor.cookie)
+  await db.patient.createMany({data:Array.from({length:26},(_,i)=>({name:'Synthetic '+i,createdById:doctor.id,age:5}))})
+  const first=await request('patients',doctor.cookie)
+  assert.equal(first.headers.get('x-more'),'true')
+  assert.equal((await first.json()).length,25)
+  assert.equal((await (await request('patients?page=1',doctor.cookie)).json()).length,1)
+  const record=await (await request('patients',patient.cookie,{name:'Synthetic',age:6},'POST',201)).json()
+  await request('patients/'+record.id,doctor.cookie,undefined,'GET',404)
+  await request('patients/'+record.id,patient.cookie)
+  const session=await (await request('sessions',patient.cookie,{patientId:record.id},'POST',201)).json()
+  assert.equal(session.consentedAt,null)
+  const sessionId=session.id
+  const rawData=Object.fromEntries(STEPS.flatMap(s=>s.questions.map((_,i)=>[s.key+'_'+i,s.scaleValues[0]])))
+  const data={sessionId,type:'questionnaire',rawData}
+  await request('assessments',patient.cookie,data,'POST',409)
+  await request('sessions',patient.cookie,{sessionId,agreed:[true]},'PATCH',400)
+  await request('sessions',patient.cookie,{sessionId,agreed:Array(5).fill(true)},'PATCH')
+  await request('assessments',patient.cookie,{...data,rawData:{}},'POST',422)
+  const saves=await Promise.all([1,2].map(()=>request('assessments',patient.cookie,data,'POST',0)))
+  assert.deepEqual(saves.map(r=>r.status).sort(),[201,409])
+  const path='assessments?sessionId='+sessionId
+  assert.equal((await (await request(path,doctor.cookie)).json()).length,0)
+  assert.equal((await (await request(path,patient.cookie)).json()).length,1)
+  assert.equal(await db.result.count(),0)
+  await request('auth/logout',patient.cookie,{})
+  await request('auth/me',patient.cookie,undefined,'GET',401)
+  console.log('Synthetic integration passed')
+} finally {
+  app.kill()
+  await db.$disconnect()
+}
