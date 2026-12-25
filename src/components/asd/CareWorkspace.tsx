@@ -80,7 +80,7 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
   const empty=<p className="care-empty">{t('لا توجد بيانات مسجلة','No entries yet')}</p>
   const title=(text:string,action?:ReactNode)=><div className="care-line"><h2>{text}</h2>{action}</div>
   const rows=(entries:Entry[])=>entries.length?entries.map(e=><article key={e.id}>
-    <small>{names[e.kind]} · {format(e.day||e.createdAt)} · {e.source==='doctor'?t('الطبيب','Clinician'):t('الأسرة','Family')}{e.category?' · '+names[e.category]:''}</small>
+    <small>{names[e.kind]}{e.level&&names[e.level]?' · '+names[e.level]:''} · {format(e.day||e.createdAt)} · {e.source==='doctor'?t('الطبيب','Clinician'):t('الأسرة','Family')}{e.category?' · '+names[e.category]:''}</small>
     <p>{e.body}</p>
   </article>):empty
   const plan=<section>{title(t('الأهداف الحالية','Current goals'),doctor&&tab!=='report'&&add('goal'))}
@@ -134,6 +134,7 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
       <div className="care-avatar">{doctor?<UserRound/>:<Sun/>}</div>
       <div><h1>{!doctor&&tab==='overview'?t('يوم ','Today · '):''}{label}</h1>
       <small>{!privacy&&<>{child.age} {t('سنوات','years')} · <bdi>{code}</bdi> · </>}{doctor?t('ملف المريض','Patient profile'):t('بوابة الأسرة','Family portal')}</small></div>
+      {!doctor&&<div className="care-play" aria-hidden="true"><span/><span/><span/><span/><Star/></div>}
       <div className="care-tools care-actions">
         {doctor&&<button className="bg-teal-700" disabled={busy} onClick={start}><ClipboardList/>{t('استبيان جديد','New questionnaire')}</button>}
         {doctor?add('note'):add('observation',t('تسجيل ملاحظة','Add observation'))}
@@ -166,6 +167,7 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
         </section>{plan}</>:<>{tasks(true)}<section>{title(t('تسجيل سريع','Quick observation'),add('priority'))}
           <div className="care-quick">{['communication','sleep','play'].map(k=><button key={k} onClick={()=>open('observation',k)}>{k==='play'?<Activity/>:k==='sleep'?<Sun/>:<MessageCircle/>}{names[k]}</button>)}</div>
           {rows(all('observation').slice(0,3))}
+          {all('observation').length>3&&<details><summary>{t('السجل السابق','Earlier observations')}</summary>{rows(all('observation').slice(3))}</details>}
         </section></>}
       </div><div>{visits(true)}
         {doctor?<><section>{title(t('تسلسل المتابعة','Care timeline'))}
@@ -175,8 +177,8 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
       {tab==='assessments'&&<section>{children}</section>}
       {tab==='activity'&&tasks(false)}
       {tab==='appointment'&&visits(false)}
-      {tab==='plan'&&<>{plan}<section>{title(t('سجل الأهداف','Goal history'))}{rows(all('goal'))}</section></>}
-      {tab==='notes'&&doctor&&<div className="care-grid"><section>{title(names.note,add('note'))}{!privacy&&<p>{child.notes}</p>}{rows(all('note'))}</section><section>{title(names.observation)}{rows(items.filter(x=>['priority','observation','strength'].includes(x.kind)))}</section></div>}
+      {tab==='plan'&&<>{plan}<section>{title(names.strength)}{rows(all('strength'))}</section><section>{title(names.priority)}{rows(all('priority'))}</section><section>{title(t('سجل الأهداف','Goal history'))}{rows(all('goal'))}</section></>}
+      {tab==='notes'&&doctor&&<div className="care-grid"><section>{title(names.note,add('note'))}{privacy?<p>{t('الملاحظات مخفية في وضع الخصوصية','Notes hidden in privacy mode')}</p>:<><p>{child.notes}</p>{rows(all('note'))}</>}</section><section>{title(names.observation)}{rows(items.filter(x=>['priority','observation','strength'].includes(x.kind)))}</section></div>}
       {tab==='message'&&<section>{title(names.message,connected&&add('message',t('رسالة جديدة','New message')))}
         <small>{t('مراسلة داخل المنصة. اضغط تحديث لعرض الردود الجديدة.','In-app messages. Refresh to check for replies.')}</small>
         {rows(all('message'))}</section>}

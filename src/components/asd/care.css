@@ -65,3 +65,13 @@
  .care .care-scroll th,.care .care-scroll td,.care .care-state{padding:2px!important;font-size:9px!important;white-space:normal}
  .care table{table-layout:fixed}
 }
+
+.care-play{position:relative;width:122px;height:58px;margin-inline:auto;flex:none}
+.care-play span{position:absolute;width:28px;height:26px;bottom:0;border-radius:5px;background:#098d82;box-shadow:inset -4px -5px #002b4412}
+.care-play span:nth-child(1){left:4px;border-radius:50%;background:linear-gradient(130deg,#ffa061 40%,#fff0cd 40% 55%,#22b6ae 55%)}
+.care-play span:nth-child(2){left:35px;background:#ffb356}
+.care-play span:nth-child(3){left:66px}
+.care-play span:nth-child(4){left:50px;bottom:29px;background:#6ab5df}
+.care-play svg{position:absolute;right:0;top:5px;color:#cb8415;fill:#ffcf56;transform:rotate(15deg);width:23px;height:23px}
+@media(max-width:1100px){.care-play{display:none}}
+@media print{.care-play{display:none!important} body:has(.care-output) .care-grid{display:grid!important;grid-template-columns:1fr 1fr}}

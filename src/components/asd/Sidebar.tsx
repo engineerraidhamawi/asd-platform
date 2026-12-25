@@ -12,7 +12,7 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
-  { key: "dashboard", icon: LayoutDashboard, labelKey: "dashboard", roles: ["doctor", "monitor"] },
+  { key: "dashboard", icon: LayoutDashboard, labelKey: "dashboard", roles: ["doctor", "monitor", "patient"] },
   { key: "patients", icon: Users, labelKey: "patients", roles: ["doctor"] },
   { key: "my-assessments", icon: ClipboardList, labelKey: "myAssessments", roles: ["patient"] },
   { key: "admin-users", icon: Shield, labelKey: "userManagement", roles: ["admin"] },
@@ -23,7 +23,7 @@ const NAV_ITEMS: NavItem[] = [
 
 export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle: () => void }) {
   const { currentView, user, navigate } = useAppStore();
-  const { t, dir } = useLanguage();
+  const { t, dir, lang } = useLanguage();
 
   if (!user) return null;
 
@@ -53,10 +53,10 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
                   ? "bg-emerald-50 text-emerald-700 font-medium"
                   : "text-gray-600 hover:bg-gray-50 hover:text-gray-900"
               }`}
-              title={collapsed ? t(item.labelKey as any) : undefined}
+              title={collapsed ? user.role==="patient"?(item.key==="dashboard"?(lang==="ar"?"بوابة الأسرة":"Family home"):(lang==="ar"?"ملفات الأطفال":"Children")):t(item.labelKey as any) : undefined}
             >
               <Icon className={`w-4 h-4 flex-shrink-0 ${isActive ? "text-emerald-600" : ""}`} />
-              {!collapsed && <span className="truncate">{t(item.labelKey as any)}</span>}
+              {!collapsed && <span className="truncate">{user.role==="patient"?(item.key==="dashboard"?(lang==="ar"?"بوابة الأسرة":"Family home"):(lang==="ar"?"ملفات الأطفال":"Children")):t(item.labelKey as any)}</span>}
             </button>
           );
         })}
@@ -92,7 +92,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
 
 export function MobileNav() {
   const { currentView, user, navigate } = useAppStore();
-  const { t, dir } = useLanguage();
+  const { t, dir, lang } = useLanguage();
 
   if (!user) return null;
   const items = NAV_ITEMS.filter(item => item.roles.includes(user.role));
@@ -113,7 +113,7 @@ export function MobileNav() {
               }`}
             >
               <Icon className="w-4 h-4" />
-              <span className="truncate max-w-[56px]">{t(item.labelKey as any)}</span>
+              <span className="truncate max-w-[56px]">{user.role==="patient"?(item.key==="dashboard"?(lang==="ar"?"بوابة الأسرة":"Family home"):(lang==="ar"?"ملفات الأطفال":"Children")):t(item.labelKey as any)}</span>
             </button>
           );
         })}
