@@ -62,6 +62,7 @@ model Assessment {
   completed       Boolean   @default(false)
   createdAt      DateTime   @default(now())
   session        Session    @relation(fields: [sessionId], references: [id])
+  @@index([sessionId, type])
 }
 
 model Result {
@@ -76,7 +77,6 @@ model Result {
   xaiReport      String    @default("{}")
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
-  @@index([sessionId, type])
   session         Session    @relation(fields: [sessionId], references: [id])
 }
 
