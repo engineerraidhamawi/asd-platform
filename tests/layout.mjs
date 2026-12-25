@@ -8,10 +8,11 @@ export async function verifyLayout(origin,accounts){
   process.env.AWS_EXECUTION_ENV='AWS_Lambda_nodejs20.x'
   const chromium=(await import(pathToFileURL(resolve('@sparticuz/chromium')))).default
   const driver=(await import(pathToFileURL(resolve('playwright-core')))).default
-  const browser=await driver.chromium.launch({args:chromium.args,executablePath:await chromium.executablePath(),headless:true})
+  const browser=await driver.chromium.launch({args:chromium.args.filter(a=>a!=='--disable-web-security'),executablePath:await chromium.executablePath(),headless:true})
   try {
     const page=await browser.newPage({viewport:{width:1152,height:660}})
     page.setDefaultTimeout(14000)
+    page.on('response',r=>{if(r.request().method()==='POST')console.log('LAYOUT POST',new URL(r.url()).pathname,r.status())})
     page.on('pageerror',err=>console.log('layout browser error',err.message.slice(0,130)))
     const measure=async label=>{
       await page.evaluate(()=>document.fonts.ready)
@@ -41,6 +42,10 @@ export async function verifyLayout(origin,accounts){
       await measure(v)
     }
     await enter(null);await measure('login')
+    await enter('patient');await page.locator('.patient-entry').first().waitFor();await measure('parent')
+    await enter('admin');await page.locator('main table').first().waitFor();await measure('admin-users')
+    await view('admin-questions');await view('audit-log')
+    await enter('monitor');await measure('monitor-dashboard');await view('monitor-data')
     await enter('doctor')
     await page.locator('.c-tiles').waitFor()
     await measure('dashboard')
@@ -73,15 +78,13 @@ export async function verifyLayout(origin,accounts){
     await page.locator('main[data-view="patient-detail"] h1').waitFor()
     await measure('record')
     await page.locator('main button.bg-teal-700').first().click()
+    await page.waitForTimeout(1400)
+    console.log('LAYOUT transition',await page.locator('main').first().getAttribute('data-view'),(await page.locator('main').first().innerText()).slice(0,110))
     await page.locator('main[data-view="consent"] [data-slot=card]').first().waitFor()
     await measure('consent')
     for(const b of await page.locator('main [data-slot=card] button').all())await b.click()
     await page.locator('main .ui-action').first().click()
     await page.locator('main[data-view="assess-questionnaire"] [data-slot=card]').first().waitFor()
     await measure('questionnaire')
-    await enter('patient');await page.locator('.patient-entry').first().waitFor();await measure('parent')
-    await enter('admin');await page.locator('main table').first().waitFor();await measure('admin-users')
-    await view('admin-questions');await view('audit-log')
-    await enter('monitor');await measure('monitor-dashboard');await view('monitor-data')
   } finally {await browser.close()}
 }
