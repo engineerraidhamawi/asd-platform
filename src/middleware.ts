@@ -8,7 +8,7 @@ export async function middleware(req:NextRequest) {
   if (path === '/asd-platform.zip' || path.startsWith('/api/seed') || path.startsWith('/api/export')) return deny(404)
   // Preview and production inherit the same DB setting. Keep preview offline.
   if (process.env.VERCEL_ENV === 'preview') return deny(503)
-  if (req.method !== 'GET' && req.headers.get('origin') !== req.nextUrl.origin) return deny()
+  if (req.method !== 'GET' && req.headers.get('origin') !== req.nextUrl.protocol+'//'+req.headers.get('host')) return deny()
   const headers = new Headers(req.headers)
   headers.delete('x-user-id')
   headers.delete('x-user-role')
