@@ -9,7 +9,7 @@ assert.equal(new URL(process.env.DATABASE_URL).hostname,'127.0.0.1')
 assert.equal(new URL(process.env.DATABASE_URL).pathname,'/intake_test')
 const db = new PrismaClient()
 const origin='http://127.0.0.1:3321'
-const app=spawn(process.execPath,['node_modules/next/dist/bin/next','start','-H','127.0.0.1','-p','3321'],{stdio:'inherit'})
+const app=spawn(process.execPath,['node_modules/next/dist/bin/next',process.env.INTAKE_DEV?'dev':'start','-H','127.0.0.1','-p','3321'],{stdio:'inherit'})
 const password=randomUUID()
 async function request(path,cookie='',body,method=body?'POST':'GET',status=200){
   const r=await fetch(origin+'/api/'+path,{method,headers:{origin,cookie,'content-type':'application/json'},body:JSON.stringify(body)})
