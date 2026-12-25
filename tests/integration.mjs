@@ -86,6 +86,7 @@ try {
   assert.equal((await (await request(path,doctor.cookie)).json()).length,0)
   assert.equal((await (await request(path,patient.cookie)).json()).length,1)
   assert.equal(await db.result.count(),0)
+  if(process.env.INTAKE_DEV)await (await import('./layout.mjs')).verifyLayout(origin,accounts)
   await request('auth/logout',patient.cookie,{})
   await request('auth/me',patient.cookie,undefined,'GET',401)
   console.log('Synthetic integration passed')

@@ -233,7 +233,7 @@ export function PatientListView() {
   }
 
   return (
-    <div className="space-y-6" dir={dir}>
+    <div className="directory space-y-3" dir={dir}>
       {/* Toasts */}
       {toasts.length > 0 && (
         <div className="fixed top-20 right-4 z-[100] space-y-2" style={{ maxWidth: 320 }}>
@@ -249,7 +249,7 @@ export function PatientListView() {
 
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
-        <div>
+        <div className="directory-heading">
           <h1 className="text-xl font-bold text-gray-900 flex items-center gap-2">
             <Users className="w-5 h-5 text-emerald-600" />
             {t('patients')}
@@ -269,14 +269,14 @@ export function PatientListView() {
       </div>
 
       {/* Search + Sort */}
-      <div className="flex gap-3 flex-wrap">
+      <div className="directory-tools">
         <div className="relative flex-1 min-w-[200px]">
           <Search className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 ${dir === 'rtl' ? 'right-3' : 'left-3'}`} />
           <Input value={search} onChange={e => {setPage(0);setSearch(e.target.value)}} placeholder={lang === 'ar' ? '\u0628\u062d\u062b \u0639\u0646 \u0645\u0631\u064a\u0636...' : 'Search patients...'} className={`${dir === 'rtl' ? 'pr-9' : 'pl-9'}`} />
         </div>
         <div className="flex gap-1">
           {(['name', 'age', 'date'] as SortKey[]).map(key => (
-            <button key={key} onClick={() => toggleSort(key)} className={"px-2.5 py-1.5 rounded-lg text-[10px] font-medium border transition-colors " + (sortKey === key ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-gray-200 text-gray-500 hover:border-gray-300')}>
+            <button key={key} onClick={() => toggleSort(key)} className={"px-2.5 py-1.5 rounded-lg text-xs font-medium border transition-colors " + (sortKey === key ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-gray-200 text-gray-500 hover:border-gray-300')}>
               {SORT_LABELS[key][lang]}
               <ArrowUpDown className={"w-3 h-3 inline-block " + (sortKey === key ? (sortAsc ? 'rotate-180' : '') : 'opacity-30')} />
             </button>
@@ -307,16 +307,11 @@ export function PatientListView() {
       )}
 
       {/* Patient List */}
-      <nav className="flex items-center gap-4">
-        <Button disabled={!page} onClick={()=>setPage(page-1)}>{lang==='ar'?'السابق':'Previous'}</Button>
-        {page+1}
-        <Button disabled={!more} onClick={()=>setPage(page+1)}>{lang==='ar'?'التالي':'Next'}</Button>
-        <small>{lang==='ar'?'الفرز والتصدير للصفحة الحالية':'Sort and export apply to this page'}</small>
-      </nav>
+
       {sorted.length === 0 ? (
         <div className="text-center py-16"><Users className="w-12 h-12 text-gray-300 mx-auto mb-3" /><p className="text-gray-500">{t('noPatients')}</p></div>
       ) : (
-        <div className="space-y-2">
+        <div className="patient-rows">
           {sorted.map(patient => {
             const lastResult = getLastResult(patient);
             const risk = lastResult ? RISK_BADGE[lastResult.riskLevel] : null;
@@ -329,7 +324,7 @@ export function PatientListView() {
               : [];
 
             return (
-              <Card key={patient.id} className="hover:shadow-md transition-shadow">
+              <Card key={patient.id} className="patient-entry">
                 <CardContent className="p-4">
                   {isEditing ? (
                     <div className="space-y-3">
@@ -345,12 +340,12 @@ export function PatientListView() {
                       </div>
                     </div>
                   ) : (
-                    <div className="flex items-center justify-between gap-3">
+                    <div className="patient-summary flex items-center justify-between gap-3">
                       <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <div className="w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center flex-shrink-0">
+                        <div className="patient-avatar w-10 h-10 rounded-full bg-gradient-to-br from-emerald-400 to-teal-500 flex items-center justify-center flex-shrink-0">
                           <span className="text-sm font-bold text-white">{privacy?'•':patient.name.charAt(0)}</span>
                         </div>
-                        <div className="min-w-0">
+                        <div className="patient-id">
                           <button onClick={() => handleViewPatient(patient.id)} className="text-sm font-semibold text-gray-900 hover:text-emerald-600 transition-colors text-left truncate block">{privacy?'ASD-'+patient.id.slice(-8).toUpperCase():patient.name}</button>
                           <div className="flex items-center gap-1.5 mt-0.5 flex-wrap">
                             <span className="text-xs text-gray-500">{t(patient.gender === 'male' ? 'male' : 'female')} · {patient.age} {lang === 'ar' ? 'سنوات' : 'years'}</span>
@@ -364,14 +359,14 @@ export function PatientListView() {
                           </div>
                         </div>
                       </div>
-                      <div className="flex items-center gap-2 flex-shrink-0">
+                      <div className="patient-actions flex items-center gap-2 flex-shrink-0">
                         {risk && (
                           <span className={`text-[10px] px-2 py-1 rounded-full border ${risk.bg} font-medium`}>{risk[lang]} · {lastResult!.riskScore}%</span>
                         )}
-                        <Button size="sm" variant="outline" className="gap-1 text-xs" onClick={() => handleViewPatient(patient.id)}><Eye className="w-3 h-3" /></Button>
-                        <Button size="sm" variant="outline" className="gap-1 text-xs" disabled={privacy||user?.role==="patient"} onClick={() => handleStartEdit(patient)}><Pencil className="w-3 h-3" /></Button>
+                        <Button size="sm" variant="outline" className="gap-1 text-xs" aria-label={lang==='ar'?'عرض الملف':'View record'} onClick={() => handleViewPatient(patient.id)}><Eye className="w-3 h-3" /></Button>
+                        <Button size="sm" variant="outline" className="gap-1 text-xs" disabled={privacy||user?.role==="patient"} aria-label={lang==='ar'?'تعديل':'Edit'} onClick={() => handleStartEdit(patient)}><Pencil className="w-3 h-3" /></Button>
                         <Button size="sm" className="gap-1 text-xs bg-emerald-600 hover:bg-emerald-700" onClick={() => handleStartAssessment(patient)}><Activity className="w-3 h-3" />{lang==='ar'?'بدء':'Start'}</Button>
-                        <Button size="sm" variant="ghost" className="text-gray-400 hover:text-red-500" disabled={privacy||user?.role==="patient"} onClick={() => handleDelete(patient.id, patient.name)}><Trash2 className="w-3 h-3" /></Button>
+                        <Button size="sm" variant="ghost" className="text-gray-400 hover:text-red-500" disabled={privacy||user?.role==="patient"} aria-label={lang==='ar'?'حذف':'Delete'} onClick={() => handleDelete(patient.id, patient.name)}><Trash2 className="w-3 h-3" /></Button>
                       </div>
                     </div>
                   )}
@@ -381,6 +376,12 @@ export function PatientListView() {
           })}
         </div>
       )}
+      {(page>0||more)&&(<nav className="flex items-center gap-4">
+        <Button disabled={!page} onClick={()=>setPage(page-1)}>{lang==='ar'?'السابق':'Previous'}</Button>
+        {page+1}
+        <Button disabled={!more} onClick={()=>setPage(page+1)}>{lang==='ar'?'التالي':'Next'}</Button>
+        <small>{lang==='ar'?'الفرز والتصدير للصفحة الحالية':'Sort and export apply to this page'}</small>
+      </nav>)}
     </div>
   );
 }

@@ -46,7 +46,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
           const Icon = item.icon;
           return (
             <button
-              key={item.key}
+              key={item.key} data-nav={item.key}
               onClick={() => navigate(item.key)}
               className={`w-full flex items-center gap-3 px-3 py-2 rounded-lg text-sm transition-colors ${
                 isActive
@@ -106,7 +106,7 @@ export function MobileNav() {
           const Icon = item.icon;
           return (
             <button
-              key={item.key}
+              key={item.key} data-nav={item.key}
               onClick={() => navigate(item.key)}
               className={`flex flex-col items-center gap-0.5 px-2 py-1.5 rounded-lg text-[10px] transition-colors ${
                 isActive ? "text-emerald-600" : "text-gray-400"

@@ -6,7 +6,7 @@ import {pathToFileURL} from 'node:url'
 if(process.env.VERCEL_ENV !== 'preview') process.exit(0)
 const tmp=mkdtempSync('/tmp/intake-')
 const env={PATH:process.env.PATH,HOME:tmp,LANG:'C',NEXT_TELEMETRY_DISABLED:'1'}
-execFileSync('npm',['install','--prefix',tmp,'--ignore-scripts','--no-audit','--no-fund','@embedded-postgres/linux-x64'],{env,stdio:'inherit'})
+execFileSync('npm',['install','--prefix',tmp,'--ignore-scripts','--no-audit','--no-fund','@embedded-postgres/linux-x64','@sparticuz/chromium@133.0.0','playwright-core@1.50.1'],{env,stdio:'inherit'})
 const pg=await import((await import('node:module')).createRequire(tmp+'/index.js').resolve('@embedded-postgres/linux-x64'))
 const lib=tmp+'/node_modules/@embedded-postgres/linux-x64/native/lib'
 env.LD_LIBRARY_PATH=lib
@@ -32,5 +32,5 @@ try {
   writeFileSync(tmp+'/original.prisma',original)
   execFileSync('node_modules/.bin/prisma',['db','push','--skip-generate','--schema',tmp+'/original.prisma'],run)
   for(let i=0;i<2;i++)execFileSync(process.execPath,['scripts/session-schema.mjs'],run)
-  execFileSync(process.execPath,['tests/integration.mjs'],{...run,timeout:150000})
+  execFileSync(process.execPath,['tests/integration.mjs'],{...run,timeout:245000})
 } finally {server.kill('SIGINT')}
