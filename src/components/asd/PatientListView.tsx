@@ -320,7 +320,7 @@ export function PatientListView() {
           {sorted.map(patient => {
             const lastResult = getLastResult(patient);
             const risk = lastResult ? RISK_BADGE[lastResult.riskLevel] : null;
-            const isEditing = editId === patient.id;
+            const isEditing = !privacy && editId === patient.id;
 
             // Gather unique completed assessment types from latest session with assessments
             const latestWithAssess = patient.sessions.find(s => s.assessments && s.assessments.length > 0);
@@ -369,9 +369,9 @@ export function PatientListView() {
                           <span className={`text-[10px] px-2 py-1 rounded-full border ${risk.bg} font-medium`}>{risk[lang]} · {lastResult!.riskScore}%</span>
                         )}
                         <Button size="sm" variant="outline" className="gap-1 text-xs" onClick={() => handleViewPatient(patient.id)}><Eye className="w-3 h-3" /></Button>
-                        <Button size="sm" variant="outline" className="gap-1 text-xs" disabled={privacy} onClick={() => handleStartEdit(patient)}><Pencil className="w-3 h-3" /></Button>
+                        <Button size="sm" variant="outline" className="gap-1 text-xs" disabled={privacy||user?.role==="patient"} onClick={() => handleStartEdit(patient)}><Pencil className="w-3 h-3" /></Button>
                         <Button size="sm" className="gap-1 text-xs bg-emerald-600 hover:bg-emerald-700" onClick={() => handleStartAssessment(patient)}><Activity className="w-3 h-3" />{lang==='ar'?'بدء':'Start'}</Button>
-                        <Button size="sm" variant="ghost" className="text-gray-400 hover:text-red-500" disabled={privacy} onClick={() => handleDelete(patient.id, patient.name)}><Trash2 className="w-3 h-3" /></Button>
+                        <Button size="sm" variant="ghost" className="text-gray-400 hover:text-red-500" disabled={privacy||user?.role==="patient"} onClick={() => handleDelete(patient.id, patient.name)}><Trash2 className="w-3 h-3" /></Button>
                       </div>
                     </div>
                   )}

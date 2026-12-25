@@ -162,7 +162,7 @@ export function ClinicalShell({children,logout}:{children:ReactNode,logout:()=>v
                       <td><button onClick={e=>{e.stopPropagation();patient(r.patientId)}}><bdi>{code(r.patientId)}</bdi></button></td>
                       <td><bdi>{sessionCode(r)}</bdi></td>
                       <td><span className={pending?'c-pill gold':complete?'c-pill green':'c-pill'}>{pending?tr('بانتظار الموافقة','Awaiting consent'):complete?mode==='reports'?(r.reviewed?tr('تمت المراجعة','Reviewed'):tr('بانتظار المراجعة','Awaiting review')):tr('مكتمل','Complete'):tr('غير مكتمل','Incomplete')}</span></td>
-                      <td>{date(new Date(r.updatedAt))}</td><td><button className="c-row" disabled={busy} aria-label={sessionCode(r)} onClick={()=>home?select(r.id):open(r)}>{home?tr('تحديد','Select'):pending?tr('مراجعة','Review'):r.resumable?tr('متابعة','Continue'):mode==='reports'?tr('عرض','View'):tr('الملف','Record')}<Arrow size={15}/></button></td></tr>
+                      <td>{date(new Date(r.updatedAt))}</td><td><button className="c-row" disabled={busy} aria-label={sessionCode(r)} onClick={()=>{if(!home){void open(r);return}select(r.id);if(window.innerWidth<=1150)document.querySelector('.c-detail')?.scrollIntoView({block:'nearest'})}}>{home?tr('تحديد','Select'):pending?tr('مراجعة','Review'):r.resumable?tr('متابعة','Continue'):mode==='reports'?tr('عرض','View'):tr('الملف','Record')}<Arrow size={15}/></button></td></tr>
                   })}</tbody></table></div>}
                 {(page>0||more)&&<div className="c-pages"><button disabled={!page} onClick={()=>setPage(page-1)}>{tr('السابق','Previous')}</button>{page+1}<button disabled={!more} onClick={()=>setPage(page+1)}>{tr('التالي','Next')}</button></div>}
               </section>

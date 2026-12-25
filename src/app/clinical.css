@@ -137,3 +137,15 @@
 .dark .c-scroll tbody tr.chosen{background:#164946}
 .dark :is(.general,.clinic,.login-clinic) :is(.text-gray-900,.text-gray-800,.text-slate-800,.text-gray-700,.text-gray-600,.text-gray-500,.text-slate-500,.c-title p,.c-link,.text-teal-700,.c-pages button){color:#cbe5f9}
 .dark .c-filter button:not([aria-pressed=true]){color:#24384b}
+
+.c-menu .c-brand strong,.c-tile strong{font-family:"Segoe UI",Arial,sans-serif}
+.c-main .c-tiles progress{appearance:none;border:0;background:#dce8f0;border-radius:6px;overflow:hidden}
+.c-tile progress::-webkit-progress-bar{background:#dce8f0}
+.c-tile progress::-webkit-progress-value{background:#00766e}
+.c-tile progress::-moz-progress-bar{background:#00766e}
+@media(min-width:1151px) and (max-width:1380px){.c-main .c-grid{grid-template-columns:minmax(0,1fr) 240px}.c-scroll td,.c-scroll th{font-size:13px;padding-inline:4px}.c-tile>div{gap:6px}.c-tiles .c-tile span svg{width:20px}}
+@media(max-width:560px){.general header>div{height:auto;min-height:54px;flex-wrap:wrap;padding:8px}.c-main .c-filter button{font-size:12px;padding-inline:5px}}
+.dark .c-head button[aria-pressed=true]{color:#00594f}
+.dark .general .bg-teal-50{color:#134e4a}
+.dark .general aside button:hover{background:#00766e}
+.dark .c-menu .active{color:white}

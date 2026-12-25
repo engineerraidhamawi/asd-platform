@@ -1,10 +1,12 @@
 ﻿import type { Metadata } from "next";
+import "@fontsource/ibm-plex-sans-arabic/400.css"
+import "@fontsource/ibm-plex-sans-arabic/600.css"
+import "@fontsource/ibm-plex-sans-arabic/700.css"
 import "./globals.css";
 
 export const metadata: Metadata = {
   title: "\u0645\u0646\u0635\u0629 \u0627\u0644\u062a\u0646\u0645\u064a\u0637 \u0627\u0644\u0631\u0642\u0645\u064a | Digital Phenotyping Platform",
-  description: "ASD Digital Phenotyping \u2014 Autism Spectrum Disorder Assessment through Digital Behavioral Analysis",
-  icons: { icon: "https://z-cdn.chatglm.cn/z-ai/static/logo.svg" },
+  description: "ASD Digital Phenotyping \u2014 Clinical questionnaire and response review",
 };
 
 export default function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {

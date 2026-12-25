@@ -32,6 +32,7 @@ export default function PlatformPage() {
   const [mobileMenu, setMobileMenu] = useState(false);
   const [ready, setReady] = useState(false);
   const initialized = useRef(false);
+  useEffect(()=>{document.documentElement.lang=lang;document.documentElement.dir=dir},[lang,dir])
 
   useEffect(() => {
     if (initialized.current) return;
@@ -79,7 +80,7 @@ export default function PlatformPage() {
 
   const renderMainView = () => {
     switch (currentView) {
-      case "dashboard": return <DashboardView />;
+      case "dashboard": return user?.role==='patient'?<PatientListView/>:<DashboardView />;
       case "patients": return <PatientListView />;
       case "patient-detail": return <PatientDetailView />;
       case "new-assessment": return <NewAssessmentView />;
@@ -131,6 +132,7 @@ export default function PlatformPage() {
           </div>
 
           <div className="flex items-center gap-2">
+            {!isAssessmentFlow&&<button className="text-xs" onClick={()=>useAppStore.setState({comfortable:!comfortable})}>{comfortable?(lang==='ar'?'مدمج':'Compact'):(lang==='ar'?'مريح':'Roomy')}</button>}
             <button
               onClick={toggleDarkMode}
               className="w-8 h-8 rounded-lg flex items-center justify-center text-slate-500 dark:text-slate-400 hover:bg-slate-100 dark:hover:bg-slate-800 transition-colors"
