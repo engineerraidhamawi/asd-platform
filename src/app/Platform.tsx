@@ -80,7 +80,7 @@ export default function PlatformPage() {
 
   const renderMainView = () => {
     switch (currentView) {
-      case "dashboard": return user?.role==='patient'?<PatientListView/>:<DashboardView />;
+      case "dashboard": return user?.role==='patient'?<FamilyHome/>:<DashboardView />;
       case "patients": return <PatientListView />;
       case "patient-detail": return <PatientDetailView />;
       case "new-assessment": return <NewAssessmentView />;
@@ -184,6 +184,22 @@ export default function PlatformPage() {
   );
 }
 
+function FamilyHome(){
+  const {setSelectedPatientId,navigate}=useAppStore()
+  const [ready,setReady]=useState(false)
+  useEffect(()=>{
+    const c=new AbortController()
+    apiFetch('/api/patients',{signal:c.signal}).then(r=>r.json()).then(rows=>{
+      if(c.signal.aborted)return
+      if(Array.isArray(rows)&&rows.length===1){
+        setSelectedPatientId(rows[0].id)
+        navigate('patient-detail')
+      }else setReady(true)
+    }).catch(()=>{if(!c.signal.aborted)setReady(true)})
+    return ()=>c.abort()
+  },[navigate,setSelectedPatientId])
+  return ready?<PatientListView/>:<p role="status">…</p>
+}
 function NewAssessmentView() {
   const { user, startSession, navigate } = useAppStore();
   const { lang, t, dir } = useLanguage();

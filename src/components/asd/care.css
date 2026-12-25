@@ -1,0 +1,67 @@
+.care{--accent:#006d64;--panel:#fff;--muted:#51677e;display:grid;gap:11px;min-width:0;font-size:14px;line-height:1.55;color:#10283d;max-width:1550px;margin:auto}
+.care *{min-width:0}
+.care svg{display:inline-block;width:17px;height:17px;vertical-align:middle;flex:none;margin-inline-end:5px}
+.care section,.care-form,.care-tabs{background:var(--panel);border:1px solid var(--line,#d3e1ec);border-radius:11px;padding:13px;box-shadow:0 2px 5px #14294805}
+.care h1,.care h2,.care h3,.care strong{font-weight:700}
+.care h1{font-size:21px}
+.care h2{font-size:17px}
+.care small,.care-empty{color:var(--muted);font-size:13px}
+.care-empty{padding:12px 0 3px}
+.care p,.care article{overflow-wrap:anywhere;white-space:pre-wrap}
+.care-line,.care-actions,.care-banner,.care-tabs,.care-quick,.care-fields,.care-event{display:flex;align-items:center;gap:9px;flex-wrap:wrap}
+.care-line{justify-content:space-between}
+.care-line>div:first-of-type{flex:1;min-width:100px}
+.care button{cursor:pointer;color:var(--accent);font-weight:600;min-height:32px;border-radius:7px;padding:5px 8px}
+.care button:hover{background:#0b988217}
+.care button:disabled{opacity:.5;cursor:wait}
+.care button:focus-visible{outline:3px solid #1eae94}
+.care button.bg-teal-700,.care button.care-solid,.care .care-tabs button[aria-pressed=true]{color:white;background:#00766c}
+.care button.care-add{background:#e1f7f1;color:#00675b}
+.care .care-banner{padding:12px 16px;border-inline-start:4px solid #008b78}
+.care-avatar{border-radius:50%;display:grid;place-items:center;width:49px;height:49px;background:#e0f4f0;color:#007765}
+.care-avatar svg{width:27px;height:27px;margin:0}
+.care-banner .care-actions{margin-inline-start:auto}
+.care-tabs{padding:5px;gap:4px}
+.care-tabs button{flex:auto;color:inherit}
+.care-grid{display:grid;grid-template-columns:minmax(0,1.8fr) minmax(260px,1fr);gap:12px;align-items:start}
+.care-grid>div,.care-output,.care-form{display:grid;gap:11px}
+.care article,.care-event{padding:9px 0;border-top:1px solid var(--line,#dae5ed)}
+.care article:first-of-type,.care-event:first-of-type{margin-top:7px}
+.care article:last-child{padding-bottom:1px}
+.care-event{position:relative;gap:14px}
+.care-event:before{content:"";height:9px;width:9px;background:#008a7d;border-radius:50%}
+.care-event:not(:last-child):after{content:"";position:absolute;inset-inline-start:4px;background:#9acfc5;width:1px;height:100%;top:50%}
+.care-state{border-radius:12px;display:inline-block;padding:3px 10px;font-size:13px;font-weight:600;white-space:nowrap;background:#e1ebfa;color:#1c528c}
+.care-state.achieved,.care-state.independent{background:#d9f5ec;color:#085e4b}
+.care-state.assisted,.care-state.planned{background:#ffefcd;color:#834810}
+.care-scroll{overflow:auto;margin-block:8px}
+.care table{width:100%;white-space:nowrap;border-collapse:collapse}
+.care table tr{border-bottom:1px solid var(--line,#d8e2ed)}
+.care table th,.care table td{text-align:center;height:43px}
+.care table th:first-child{text-align:start;position:sticky;inset-inline-start:0;background:var(--panel)}
+.care-fields label{display:grid;gap:4px;flex:1;min-width:140px}
+.care input,.care select,.care textarea{background:var(--panel);border:1px solid #a3b9c9;padding:6px 9px;border-radius:7px;color:inherit}
+.care textarea{width:100%;resize:vertical}
+.care .care-line.care-tools{justify-content:flex-start}
+.care .care-line.care-tools:first-child{justify-content:space-between}
+.care-quick button{flex:1;background:#edf7f6;padding:13px;color:#065c51}
+.care-quick button:nth-child(2){background:#eef2ff;color:#40588b}
+.care-quick button:last-child{background:#fff1d8;color:#79530b}
+.family-record .care-banner{background:linear-gradient(110deg,#d5f1ee,#f1fbf6);color:#123f47}
+.family-record .care-avatar{color:#ac6912;background:#ffebbf}
+.family-record .care-banner small{color:#385b60}
+.care [role=alert]{background:#fef2e6;color:#8c4210;padding:8px}
+.dark .care{--panel:#122a3d;--accent:#83e1d6;--muted:#bbd0e1;color:#eff9ff}
+.dark .family-record .care-banner{background:#123c44;color:#edffff}
+.dark .family-record .care-banner small{color:#bbddde}
+@media(max-width:850px){.care-grid{grid-template-columns:1fr}.care-banner .care-actions{margin:0}.care section{padding:10px}.care-tabs{gap:2px}.care-tabs button{font-size:13px}.care .care-actions{gap:4px}.care-tools{gap:3px}.care .care-fields label{min-width:115px}.care .care-tabs{display:grid;grid-template-columns:repeat(3,1fr)}}
+@media print{
+ @page{size:A4 landscape;margin:12mm}
+ body:has(.care-output) :is(header,footer,aside,nav,.care-tools,button,.care-form,nextjs-portal){display:none!important}
+ body:has(.care-output) :is(.clinic,.general,.c-area,main,.care,.care-output,.care-scroll){display:block!important;height:auto!important;overflow:visible!important;max-width:none!important;background:white!important;padding:0!important}
+ body:has(.care-output) .care,body:has(.care-output) .care *{color:#142c40!important;background:white!important;box-shadow:none!important}
+ .care section,.care article,.care tr{break-inside:avoid}
+ .care-output section,.care-output h2{margin-block:8px}
+ .care .care-scroll th,.care .care-scroll td,.care .care-state{padding:2px!important;font-size:9px!important;white-space:normal}
+ .care table{table-layout:fixed}
+}

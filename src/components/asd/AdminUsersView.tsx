@@ -62,7 +62,7 @@ export function AdminUsersView() {
 
   const handleDelete = async (id: string) => {
     if (!confirm(t('confirmDelete'))) return;
-    await apiFetch(`/api/users?id=${id}&adminId=${user?.id}`, { method: 'DELETE' });
+    if(!(await apiFetch('/api/users?id='+id,{method:'DELETE'})).ok){alert(lang==='ar'?'تعذر حذف الحساب. تحقق من السجلات المرتبطة.':'Account retained. Check linked records.');return}
     loadUsers();
   };
 
@@ -94,6 +94,7 @@ export function AdminUsersView() {
 
   return (
     <div className="space-y-6" dir={dir}>
+      <CareLink users={users}/>
       {/* Header */}
       <div className="flex items-center justify-between flex-wrap gap-3">
         <div>
@@ -199,4 +200,65 @@ export function AdminUsersView() {
       )}
     </div>
   );
+}
+function CareLink({users}:{users:UserData[]}){
+  const {lang}=useLanguage()
+  const tr=(a:string,b:string)=>lang==='ar'?a:b
+  const [records,setRecords]=useState<{id:string,name:string,createdById:string|null,parentId:string|null}[]>([])
+  const [q,search]=useState('')
+  const [id,select]=useState('')
+  const [message,status]=useState('')
+  const [expanded,toggle]=useState(false)
+  const [saving,save]=useState(false)
+  const [page,go]=useState(0)
+  const [more,setMore]=useState(false)
+  const record=records.find(x=>x.id===id)
+  useEffect(()=>{
+    if(!expanded)return
+    const c=new AbortController()
+    const timer=setTimeout(async()=>{
+      try{
+        const r=await apiFetch('/api/patients?page='+page+'&q='+encodeURIComponent(q),{signal:c.signal})
+        if(!r.ok)throw Error()
+        const data=await r.json()
+        if(!c.signal.aborted){setRecords(data);setMore(r.headers.get('x-more')==='true')}
+      }catch{if(!c.signal.aborted)status(tr('تعذر البحث','Search failed'))}
+    },200)
+    return ()=>{clearTimeout(timer);c.abort()}
+  },[expanded,q,page,saving])
+  return <details className="rounded-lg border p-3" onToggle={e=>toggle(e.currentTarget.open)}>
+    <summary className="cursor-pointer font-semibold">{tr('ربط ملف الطفل بالطبيب وولي الأمر','Link child, doctor and guardian')}</summary>
+    <input className="my-2 w-full rounded border p-2" value={q} placeholder={tr('بحث باسم الطفل','Search by child name')} onChange={e=>{search(e.target.value);go(0);select('');status('')}}/>
+    <select className="w-full border p-1" value={id} onChange={e=>{select(e.target.value);status('')}}>
+      <option value="">{tr('اختر الملف','Select record')}</option>
+      {records.map(r=><option key={r.id} value={r.id}>{r.name} · ASD-{r.id.slice(-8).toUpperCase()}</option>)}
+    </select>
+    {(more||page>0)&&<div className="flex gap-4"><button disabled={!page} onClick={()=>{select('');go(page-1)}}>{tr('السابق','Previous')}</button><button disabled={!more} onClick={()=>{select('');go(page+1)}}>{tr('التالي','Next')}</button></div>}
+    {record&&<form key={id} className="my-3 grid gap-3" onSubmit={async e=>{
+      e.preventDefault()
+      const data=Object.fromEntries(new FormData(e.currentTarget))
+      if(!confirm(tr('تأكيد مشاركة السجل والاستبيانات مع الحسابين المحددين؟','Share this record and questionnaire history with the selected accounts?')))return
+      save(true)
+      try{
+        const r=await apiFetch('/api/care',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({...data,verified:true,patientId:record.id})})
+        if(!r.ok)throw Error()
+        status(tr('تم الربط','Accounts linked'));select('')
+      }catch{status(tr('تعذر الربط. تحقق من الحسابات والروابط الحالية.','Unable to link. Check account roles and existing links.'))}finally{save(false)}
+    }}>
+      {['doctor','patient'].map(role=>{
+        const current=role==='doctor'?record.createdById:record.parentId
+        const choices=users.filter(u=>u.role===role)
+        const fixed=choices.some(u=>u.id===current)
+        return <label key={role}>{role==='doctor'?tr('الطبيب','Clinician'):tr('ولي الأمر','Guardian')}
+          <select required name={role==='doctor'?'doctorId':'parentId'} className="mx-2 rounded border p-1" defaultValue={fixed?current! :''}>
+            <option value="">—</option>
+            {choices.filter(u=>!fixed||u.id===current).map(u=><option key={u.id} value={u.id}>{u.name} · {u.email}</option>)}
+          </select>
+        </label>
+      })}
+      <label><input type="checkbox" required/> {tr('تحققت من هوية ولي الأمر وصلاحية مشاركة هذا الملف','I verified guardianship and authorization to share this child’s record')}</label>
+      <Button disabled={saving} type="submit">{tr('تأكيد الربط','Confirm link')}</Button>
+    </form>}
+    <p role="status">{message}</p>
+  </details>
 }
