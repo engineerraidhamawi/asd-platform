@@ -56,6 +56,18 @@ try {
   await request('sessions',patient.cookie,{sessionId,agreed:[true]},'PATCH',400)
   await request('sessions',patient.cookie,{sessionId,agreed:Array(5).fill(true)},'PATCH')
   await request('assessments',patient.cookie,{...data,rawData:{}},'POST',422)
+  await request('sessions',monitor.cookie,undefined,'GET',403)
+  assert.equal((await (await request('sessions',doctor.cookie)).json()).rows.length,0)
+  const own=(await (await request('patients',doctor.cookie)).json())[0]
+  const sid=(await (await request('sessions',doctor.cookie,{patientId:own.id},'POST',201)).json()).id
+  const list=async mode=>(await (await request('sessions?mode='+mode,doctor.cookie)).json()).rows
+  assert.equal((await list('queue'))[0].status,'pending')
+  await request('sessions',doctor.cookie,{sessionId:sid,agreed:Array(5).fill(true)},'PATCH')
+  assert.equal((await list('open'))[0].resumable,true)
+  await request('assessments',doctor.cookie,{...data,sessionId:sid},'POST',201)
+  assert.equal((await list('queue')).length,0)
+  assert.equal((await list('reports'))[0].id,sid)
+  assert.equal((await list('history')).length,1)
   const saves=await Promise.all([1,2].map(()=>request('assessments',patient.cookie,data,'POST',0)))
   assert.deepEqual(saves.map(r=>r.status).sort(),[201,409])
   const path='assessments?sessionId='+sessionId

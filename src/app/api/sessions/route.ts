@@ -36,3 +36,24 @@ export async function PATCH(req:NextRequest) {
   })
   return saved ? NextResponse.json({ok:true}) : failure()
 }
+
+export async function GET(req:NextRequest) {
+  const {patient,role,userId}=access(req)
+  if(role!=='doctor')return NextResponse.json({error:'Forbidden'},{status:403})
+  const params=req.nextUrl.searchParams
+  const mode=params.get('mode') || 'queue'
+  const page=Number(params.get('page') || 0)
+  if(!['queue','history','reports','open'].includes(mode)|| !Number.isSafeInteger(page)||page<0||page>100000)return failure()
+  const size=mode==='queue'?4:15
+  const rows=await db.session.findMany({
+    where:{patient,...(mode==='history'?{}:mode==='reports'?{status:'completed',assessments:{some:{type:'questionnaire',rawData:{contains:'"intake-v1"'}}}}:{status:{not:'completed'}})},
+    orderBy:[{updatedAt:'desc'},{id:'desc'}],skip:page*size,take:size+1,
+    select:{id:true,status:true,updatedAt:true,patientId:true}
+  })
+  const approvals=await db.auditLog.findMany({
+    where:{userId,action:'CONSENT_INTAKE_V1',target:{in:rows.filter(r=>r.status==='assessing').map(r=>r.id)}},
+    select:{target:true}
+  })
+  const allowed=new Set(approvals.map(a=>a.target))
+  return NextResponse.json({more:rows.length>size,rows:rows.slice(0,size).map(row=>({...row,resumable:row.status==='assessing'&&allowed.has(row.id)}))})
+}

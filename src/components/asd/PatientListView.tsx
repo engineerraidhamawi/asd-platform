@@ -53,7 +53,7 @@ export function PatientListView() {
   const { lang, t, dir } = useLanguage();
   const [patients, setPatients] = useState<PatientWithSessions[]>([]);
   const [search, setSearch] = useState('');
-  const [showNew, setShowNew] = useState(false);
+  const [showNew, setShowNew] = useState(useAppStore.getState().currentView==='register-patient');
   const [name, setName] = useState('');
   const [age, setAge] = useState('5');
   const [gender, setGender] = useState('male');
