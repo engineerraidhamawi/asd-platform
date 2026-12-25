@@ -1,5 +1,6 @@
 "use client";
 
+import {ClinicalShell} from './ClinicalShell'
 import dynamic from "next/dynamic";
 import { useEffect, useState, useRef } from "react";
 import { apiFetch } from "@/lib/api";
@@ -97,6 +98,12 @@ export default function PlatformPage() {
       default: return <DashboardView />;
     }
   };
+
+  if (user?.role==='doctor' && !isAssessmentFlow) {
+    return <ClinicalShell logout={handleLogout}>
+      {currentView==='register-patient'||currentView==='choose-patient'?<PatientListView key={currentView}/>:renderMainView()}
+    </ClinicalShell>
+  }
 
   return (
     <div className="min-h-screen flex flex-col bg-transparent" dir={dir}>
