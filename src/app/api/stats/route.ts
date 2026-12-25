@@ -1,68 +1,25 @@
-import { NextResponse } from 'next/server';
-import { db } from '@/lib/db';
+import {NextRequest,NextResponse} from 'next/server'
+import {db} from '@/lib/db'
+import {scope} from '@/lib/intake'
 
-export async function GET() {
-  try {
-    const [userCount, patientCount, maleCount, femaleCount, sessionCount, completedSessions, recentResults] =
-      await Promise.all([
-        db.user.count(),
-        db.patient.count(),
-        db.patient.count({ where: { gender: 'male' } }),
-        db.patient.count({ where: { gender: 'female' } }),
-        db.session.count(),
-        db.session.count({ where: { status: 'completed' } }),
-        db.result.findMany({
-          include: { session: { include: { patient: true } } },
-          orderBy: { createdAt: 'desc' },
-          take: 10,
-        }),
-      ]);
-
-    const genderDist: Record<string, number> = { male: maleCount, female: femaleCount };
-
-    // Risk distribution
-    const riskDist: Record<string, number> = { low: 0, moderate: 0, high: 0, critical: 0 };
-    const allResults = await db.result.findMany();
-    for (const r of allResults) {
-      if (riskDist[r.riskLevel] !== undefined) riskDist[r.riskLevel]++;
-    }
-
-    // Subtype distribution
-    const subtypeDist: Record<string, number> = {};
-    for (const r of allResults) {
-      if (r.subtype) {
-        subtypeDist[r.subtype] = (subtypeDist[r.subtype] || 0) + 1;
-      }
-    }
-
-    // Recent activity (audit logs)
-    const recentLogs = await db.auditLog.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 20,
-      include: { user: { select: { name: true, role: true } } },
-    });
-
-    // Assessments by type
-    const assessByType: Record<string, number> = {};
-    const allAssessments = await db.assessment.findMany({ where: { completed: true } });
-    for (const a of allAssessments) {
-      assessByType[a.type] = (assessByType[a.type] || 0) + 1;
-    }
-
-    return NextResponse.json({
-      userCount,
-      patientCount,
-      sessionCount,
-      completedSessions,
-      genderDist,
-      riskDist,
-      subtypeDist,
-      assessByType,
-      recentResults,
-      recentLogs,
-    });
-  } catch (error) {
-    console.error('Stats error:', error);
-    return NextResponse.json({ error: 'Failed to fetch stats' }, { status: 500 });
-  }
+function access(req:NextRequest) {
+  const userId = req.headers.get('x-user-id') ?? ''
+  const role = req.headers.get('x-user-role') ?? ''
+  return {userId,role,patient:role==='monitor' ? {} : scope(role,userId)}
+}
+export async function GET(req:NextRequest) {
+  const {patient,role,userId} = access(req)
+  const [userCount,patientCount,genders,sessionCount,completedSessions,types,recentLogs] = await Promise.all([
+    role==='admin' ? db.user.count() : 1,
+    db.patient.count({where:patient}),
+    db.patient.groupBy({by:['gender'],where:patient,_count:{_all:true}}),
+    db.session.count({where:{patient}}),
+    db.session.count({where:{patient,status:'completed'}}),
+    db.assessment.groupBy({by:['type'],where:{completed:true,session:{patient}},_count:{_all:true}}),
+    role==="monitor" ? [] : db.auditLog.findMany({where:role==='admin'?{}:{userId},orderBy:{createdAt:'desc'},take:20,
+      select:{id:true,action:true,createdAt:true,user:{select:{name:true,role:true}}}})
+  ])
+  const genderDist = {male:0,female:0,...Object.fromEntries(genders.map(g=>[g.gender,g._count._all]))}
+  const assessByType = Object.fromEntries(types.map(g=>[g.type,g._count._all]))
+  return NextResponse.json({userCount,patientCount,genderDist,sessionCount,completedSessions,assessByType,recentLogs,recentResults:[],riskDist:{},subtypeDist:{}})
 }

@@ -1,21 +1,27 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
+import {NextRequest,NextResponse} from 'next/server'
+import {db} from '@/lib/db'
+import {scope} from '@/lib/intake'
 
+function access(req:NextRequest) {
+  const userId = req.headers.get('x-user-id') ?? ''
+  const role = req.headers.get('x-user-role') ?? ''
+  return {userId,role,patient:scope(role,userId)}
+}
 export async function GET(
   _req: NextRequest,
   { params }: { params: Promise<{ id: string }> }
 ) {
   try {
     const { id } = await params;
-    const patient = await db.patient.findUnique({
-      where: { id },
+    const patient = await db.patient.findFirst({
+      where: { id, ...access(_req).patient },
       include: {
         createdBy: { select: { id: true, name: true } },
         sessions: {
           include: {
-            result: true,
+            
             assessments: {
-              select: { type: true, score: true, maxScore: true, completed: true },
+              select: { type: true, completed: true },
             },
           },
           orderBy: { createdAt: 'desc' },

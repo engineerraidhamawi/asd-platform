@@ -8,57 +8,38 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Shield, Lock, Eye, Trash2, Server, CheckCircle2 } from 'lucide-react';
 import { useState } from 'react';
 
-export function ConsentView() {
+export function ConsentView({demo=false}:{demo?:boolean}) {
   const { navigate, sessionId, patientName } = useAppStore();
   const { lang, t, dir } = useLanguage();
   const [agreed, setAgreed] = useState([false, false, false, false, false]);
   const [submitting, setSubmitting] = useState(false);
 
+  const [failed,setFailed] = useState(false)
   const allAgreed = agreed.every(Boolean);
 
   const handleConsent = async () => {
     if (!allAgreed || !sessionId) return;
     setSubmitting(true);
-    await apiFetch('/api/sessions', { method: 'PATCH', headers: { 'Content-Type': 'application/json', 'x-user-id': localStorage.getItem('userId') || '' }, body: JSON.stringify({ sessionId, status: 'assessing' }) });
-    navigate('assess-questionnaire');
-  };
+    try {
+      if (!demo) {
+        const res = await apiFetch('/api/sessions',{method:'PATCH',headers:{'Content-Type':'application/json'},body:JSON.stringify({sessionId,agreed})})
+        if (!res.ok) throw Error()
+      }
+      navigate('assess-questionnaire')
+    } catch {setFailed(true);setSubmitting(false)}
+  }
 
   const PRINCIPLES = [
-    {
-      icon: Lock,
-      title_ar: 'التشفير الشامل', title_en: 'End-to-End Encryption',
-      desc_ar: 'جميع البيانات مشفرة بـ AES-256 أثناء النقل والتخزين.',
-      desc_en: 'All data is encrypted with AES-256 during transit and storage.',
-    },
-    {
-      icon: Eye,
-      title_ar: 'عدم تخزين الفيديوهات الخام', title_en: 'No Raw Video Storage',
-      desc_ar: 'يتم استخلاص الملامح الرقمية فقط ثم حذف الفيديو فوراً.',
-      desc_en: 'Only digital features are extracted, then video is immediately deleted.',
-    },
-    {
-      icon: Server,
-      title_ar: 'المعالجة المحلية', title_en: 'Local Processing',
-      desc_ar: 'كل المعالجة تتم محلياً. لا يتم إرسال بيانات إلى خوادم خارجية.',
-      desc_en: 'All processing is local. No data sent to external servers.',
-    },
-    {
-      icon: Shield,
-      title_ar: 'الموافقة المسبقة', title_en: 'Prior Informed Consent',
-      desc_ar: 'لا يبدأ أي تحليل بدون موافقة ولي الأمر الصريحة.',
-      desc_en: 'No analysis begins without explicit parental consent.',
-    },
-    {
-      icon: Trash2,
-      title_ar: 'الحق في الحذف الكامل', title_en: 'Right to Complete Deletion',
-      desc_ar: 'يمكن لولي الأمر طلب حذف جميع البيانات نهائياً (GDPR).',
-      desc_en: 'Parents can request complete data deletion (GDPR compliant).',
-    },
-  ];
+    {icon:Lock,title_ar:'التفويض',title_en:'Authority',desc_ar:'لدي صلاحية تقديم هذه المعلومات.',desc_en:'I am authorized to provide these observations.'},
+    {icon:Eye,title_ar:'الهدف',title_en:'Purpose',desc_ar:'هذا الاستبيان لجمع الملاحظات فقط ولا يقدم تشخيصاً.',desc_en:'This form collects observations only. It provides no diagnosis.'},
+    {icon:Server,title_ar:'التخزين',title_en:'Storage',desc_ar:'تُحفظ الإجابات على الخادم عند الإرسال خارج العرض التجريبي.',desc_en:'Outside the demo, submitted answers are stored on the server.'},
+    {icon:Shield,title_ar:'المراجعة',title_en:'Review',desc_ar:'يمكن للمختص المسؤول ومدير النظام مراجعة الإجابات.',desc_en:'The responsible clinician and administrator can review submitted answers.'},
+    {icon:Trash2,title_ar:'المشاركة',title_en:'Participation',desc_ar:'أشارك طوعاً ويمكنني التوقف قبل الإرسال.',desc_en:'I participate voluntarily and may stop before submitting.'}
+  ]
 
   return (
     <div className='max-w-3xl mx-auto space-y-6' dir={dir}>
-      {/* Header */}
+      {failed && <p role="alert">{lang==='ar'?'تعذر تسجيل الموافقة':'Consent could not be confirmed'}</p>}
       <div className='text-center space-y-2'>
         <div className='w-12 h-12 rounded-xl bg-emerald-50 flex items-center justify-center mx-auto'>
           <Shield className='w-6 h-6 text-emerald-600' />

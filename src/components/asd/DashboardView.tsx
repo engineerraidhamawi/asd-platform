@@ -197,7 +197,7 @@ export function DashboardView() {
           { icon: Users, label: t("totalPatients"), value: stats?.patientCount || 0, color: "text-emerald-600 bg-emerald-50" },
           { icon: ClipboardCheck, label: t("completedAssessments"), value: stats?.completedSessions || 0, color: "text-amber-600 bg-amber-50" },
           { icon: Activity, label: t("totalAssessments"), value: stats?.sessionCount || 0, color: "text-teal-600 bg-teal-50" },
-          { icon: BarChart3, label: t("avgRiskScore"), value: stats?.completedSessions ? Math.round((stats.recentResults?.reduce((a: number, r: any) => a + (r.riskScore || 0), 0) || 0) / Math.max(stats.completedSessions, 1)) : 0, color: "text-rose-600 bg-rose-50" },
+
         ]).map(card => (
           <Card key={card.label} className="hover:shadow-md transition-shadow">
             <CardContent className="p-4">
@@ -228,100 +228,6 @@ export function DashboardView() {
               </div>
             </div>
             <p className="text-[10px] text-gray-500 mt-2">{lang === "ar" ? "\u0645\u0639\u062f\u0644 \u0627\u0644\u0625\u0643\u0645\u0627\u0644" : "Completion Rate"}</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* High-Risk Alert Panel */}
-      {highRiskResults.length > 0 && (
-        <Card className="border-red-200 bg-red-50/30">
-          <CardContent className="p-5">
-            <h2 className="text-sm font-bold text-red-700 mb-3 flex items-center gap-2">
-              <AlertTriangle className="w-4 h-4" />
-              {lang === "ar" ? "\u0646\u062a\u0627\u0626\u062c \u0645\u0631\u062a\u0641\u0639\u0629 \u0627\u0644\u062e\u0637\u0648\u0631\u0629" : "High-Risk Results"}
-              <span className="text-xs font-normal text-red-500">({highRiskResults.length})</span>
-            </h2>
-            <div className="space-y-2 max-h-40 overflow-y-auto">
-              {highRiskResults.slice(0, 5).map((r: any) => {
-                const cfg = RISK_CONFIG[r.riskLevel] || RISK_CONFIG.high;
-                return (
-                  <button
-                    key={r.id}
-                    onClick={() => handleViewResult(r.session?.patientId)}
-                    className="w-full flex items-center gap-3 p-2 rounded-lg hover:bg-red-100/50 transition-colors text-left"
-                  >
-                    <div className={"w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 " + cfg.bg}>
-                      <AlertTriangle className="w-4 h-4 text-white" />
-                    </div>
-                    <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-gray-900 truncate">{r.session?.patient?.name || "-"}</p>
-                      <p className="text-[10px] text-gray-500">{new Date(r.createdAt).toLocaleDateString(lang === "ar" ? "ar-SA" : "en-US")}</p>
-                    </div>
-                    <div className="text-right flex-shrink-0">
-                      <span className={"text-xs font-bold " + cfg.color}>{cfg[lang]}</span>
-                      <p className="text-[10px] text-gray-500 tabular-nums">{r.riskScore}%</p>
-                    </div>
-                    <ChevronRight className={"w-4 h-4 text-gray-400 flex-shrink-0 " + (dir === "rtl" ? "rotate-180" : "")} />
-                  </button>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-      )}
-
-      {/* Risk Distribution + Assessment Type Pie */}
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
-        <Card>
-          <CardContent className="p-5">
-            <h2 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
-              <TrendingUp className="w-4 h-4 text-emerald-600" />
-              {t("riskDistribution")}
-            </h2>
-            <div className="space-y-3">
-              {Object.entries(RISK_CONFIG).map(([key, cfg]) => {
-                const count = stats?.riskDist?.[key] || 0;
-                const total = Object.values(stats?.riskDist || {}).reduce((a: number, b: number) => a + b, 0) || 1;
-                const pct = Math.round((count / total) * 100);
-                return (
-                  <div key={key} className="flex items-center gap-3">
-                    <span className={"text-xs font-medium w-16 " + cfg.color}>{cfg[lang]}</span>
-                    <div className="flex-1 h-3 bg-gray-100 rounded-full overflow-hidden">
-                      <div className={"h-full rounded-full " + cfg.bg + " transition-all duration-500"} style={{ width: pct + "%" }} />
-                    </div>
-                    <span className="text-xs text-gray-500 tabular-nums w-16 text-right">{count} ({pct}%)</span>
-                  </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardContent className="p-5">
-            <h2 className="text-sm font-bold text-gray-900 mb-4 flex items-center gap-2">
-              <PieChart className="w-4 h-4 text-blue-600" />
-              {t("assessmentTypes")}
-            </h2>
-            {assessEntries.length === 0 ? (
-              <div className="flex items-center justify-center h-40 text-gray-400 text-sm">
-                {lang === "ar" ? "\u0644\u0627 \u062a\u0648\u062c\u062f \u0628\u064a\u0627\u0646\u0627\u062a" : "No data"}
-              </div>
-            ) : (
-              <div className="flex items-center gap-6">
-                <div className="w-28 h-28 rounded-full flex-shrink-0" style={{ background: assessConic }} />
-                <div className="space-y-2 flex-1">
-                  {assessEntries.map(([key, val]) => (
-                    <div key={key} className="flex items-center gap-2">
-                      <div className={"w-3 h-3 rounded-full flex-shrink-0 " + (ASSESS_COLORS[key] || "bg-gray-400")} />
-                      <span className="text-xs text-gray-600 flex-1">{key}</span>
-                      <span className="text-xs font-medium text-gray-900 tabular-nums">{val}</span>
-                      <span className="text-[10px] text-gray-400">{Math.round((val / assessTotal) * 100)}%</span>
-                    </div>
-                  ))}
-                </div>
-              </div>
-            )}
           </CardContent>
         </Card>
       </div>

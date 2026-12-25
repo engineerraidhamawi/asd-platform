@@ -1,3 +1,4 @@
+import {issue} from '@/lib/session'
 import { NextRequest, NextResponse } from 'next/server';
 import { createHash } from 'crypto';
 import bcrypt from 'bcryptjs';
@@ -9,7 +10,7 @@ export async function POST(request: NextRequest) {
     const body = await request.json();
     const { email, password } = body;
 
-    if (!email || !password) {
+    if (typeof email !== 'string' || typeof password !== 'string' || !email || !password) {
       return NextResponse.json({ error: 'Email and password are required' }, { status: 400 });
     }
 
@@ -21,12 +22,12 @@ export async function POST(request: NextRequest) {
 
     let passwordValid = false;
     if (user.password.startsWith('$2')) {
-      passwordValid = bcrypt.compareSync(password, user.password);
+      passwordValid = await bcrypt.compare(password, user.password);
     } else {
       const hashedInput = createHash('sha256').update(password + 'asd-salt-2024').digest('hex');
       if (hashedInput === user.password) {
         passwordValid = true;
-        const newHash = bcrypt.hashSync(password, 12);
+        const newHash = await bcrypt.hash(password, 12);
         db.user.update({ where: { id: user.id }, data: { password: newHash } }).catch(() => {});
       }
     }
@@ -39,7 +40,7 @@ export async function POST(request: NextRequest) {
     logAction('LOGIN_SUCCESS', user.id, 'User ' + user.name + ' (' + user.role + ') logged in', user.id);
 
     const { password: _, ...userWithoutPassword } = user;
-    return NextResponse.json({ user: userWithoutPassword });
+    return await issue(NextResponse.json({ user: userWithoutPassword }), user.id);
   } catch (error) {
     console.error('Login error:', error);
     return NextResponse.json({ error: 'Login failed' }, { status: 500 });

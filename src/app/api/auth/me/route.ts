@@ -11,12 +11,6 @@ export async function GET(request: NextRequest) {
 
     const user = await db.user.findUnique({
       where: { id: userId },
-      include: {
-        patients: {
-          orderBy: { createdAt: 'desc' },
-          take: 50,
-        },
-      },
     });
 
     if (!user) {

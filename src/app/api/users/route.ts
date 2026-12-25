@@ -14,12 +14,16 @@ export async function PATCH(req: NextRequest) {
     if (email) data.email = email;
     if (role) data.role = role;
     if (password) {
-      const { createHash } = await import('crypto');
-      data.password = createHash('sha256').update(password + 'asd-salt-2024').digest('hex');
+      const bcrypt = await import('bcryptjs')
+      data.password = await bcrypt.hash(password,12)
     }
 
-    const user = await db.user.update({ where: { id }, data });
-    logAction('USER_UPDATED', id, `Updated user: ${JSON.stringify(data)}`, body.adminId);
+    const user = await db.$transaction(async tx=>{
+      const updated=await tx.user.update({where:{id},data})
+      if (password || role) await tx.loginSession.deleteMany({where:{userId:id}})
+      return updated
+    })
+    logAction('USER_UPDATED', id, 'Account fields updated', req.headers.get('x-user-id') || undefined);
 
     const { password: _, ...safe } = user;
     return NextResponse.json(safe);
@@ -48,7 +52,7 @@ export async function DELETE(req: NextRequest) {
   try {
     const { searchParams } = new URL(req.url);
     const id = searchParams.get('id');
-    const adminId = searchParams.get('adminId');
+    const adminId = req.headers.get('x-user-id');
 
     if (!id) {
       return NextResponse.json({ error: 'User ID is required' }, { status: 400 });

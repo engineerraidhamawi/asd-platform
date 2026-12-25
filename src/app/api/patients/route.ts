@@ -1,46 +1,37 @@
-import { NextRequest, NextResponse } from "next/server";
-import { db } from "@/lib/db";
-import { logAction } from "@/lib/audit";
+import {NextRequest,NextResponse} from 'next/server'
+import {db} from '@/lib/db'
+import {scope} from '@/lib/intake'
 
-export async function GET(req: NextRequest) {
-  try {
-    const userId = req.headers.get("x-user-id") || req.nextUrl.searchParams.get("userId");
-    const userRole = req.headers.get("x-user-role");
+function access(req:NextRequest) {
+  const userId = req.headers.get('x-user-id') ?? ''
+  const role = req.headers.get('x-user-role') ?? ''
+  return {userId,role,patient:scope(role,userId)}
+}
+import {logAction} from '@/lib/audit'
 
-    let whereClause: any = {};
-
-    if (userId) {
-      const userRecord = await db.user.findUnique({ where: { id: userId } });
-      if (userRecord) {
-        if (userRecord.role === "patient") {
-          whereClause.parentId = userId;
-        } else if (userRecord.role === "doctor") {
-          whereClause.createdById = userId;
-        }
-      }
+export async function GET(req:NextRequest) {
+  const {patient} = access(req)
+  const q = req.nextUrl.searchParams.get('q')?.trim()
+  const page = Number(req.nextUrl.searchParams.get('page') || 0)
+  if (!Number.isInteger(page) || page<0 || page>100000) return NextResponse.json([], {status:400})
+  const rows = await db.patient.findMany({
+    where:{...patient,...(q ? {name:{contains:q,mode:'insensitive' as const}} : {})},
+    orderBy:[{createdAt:'desc'},{id:'desc'}],skip:page*25,take:26,
+    include:{
+      createdBy:{select:{id:true,name:true}},
+      sessions:{select:{id:true,status:true,createdAt:true,assessments:{select:{type:true,completed:true}}}, orderBy:{createdAt:'desc'}}
     }
-
-    const patients = await db.patient.findMany({
-      where: whereClause,
-      orderBy: { createdAt: "desc" },
-      include: {
-        createdBy: { select: { id: true, name: true } },
-        sessions: {
-          include: { result: true },
-          orderBy: { createdAt: "desc" },
-        },
-      },
-    });
-    return NextResponse.json(patients);
-  } catch (error) {
-    return NextResponse.json([], { status: 500 });
-  }
+  })
+  return NextResponse.json(rows.slice(0,25),{headers:{'x-more':String(rows.length>25)}})
 }
 
 export async function POST(req: NextRequest) {
   try {
     const body = await req.json();
-    const { name, age, gender, notes, createdById, parentId } = body;
+    const { name, age, gender, notes } = body;
+    const {userId,role} = access(req)
+    const createdById = role === 'patient' ? undefined : userId
+    const parentId = role === 'patient' ? userId : role === 'admin' ? body.parentId : null
 
     const patient = await db.patient.create({
       data: {
@@ -54,7 +45,7 @@ export async function POST(req: NextRequest) {
       include: { createdBy: { select: { name: true } } },
     });
 
-    logAction("PATIENT_CREATED", patient.id, "New patient: " + name + ", age " + age + ", " + gender, createdById);
+    logAction("PATIENT_CREATED", patient.id, "New patient: " + name + ", age " + age + ", " + gender, userId);
 
     return NextResponse.json(patient, { status: 201 });
   } catch (error) {

@@ -3,15 +3,15 @@
   "version": "1.0.0",
   "private": true,
   "scripts": {
+    "test": "node --experimental-strip-types --test tests/intake.test.mjs",
     "dev": "next dev -p 3000",
-    "build": "prisma generate && next build",
+    "build": "prisma generate && npm test && node tests/preview-db.mjs && next build && node scripts/session-schema.mjs",
     "start": "next start",
     "lint": "eslint .",
     "postinstall": "prisma generate",
     "db:push": "prisma db push",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev",
-    "db:seed": "curl -X POST http://localhost:3000/api/seed"
+    "db:migrate": "prisma migrate dev"
   },
   "dependencies": {
     "@base-ui/react": "^1.7.0",
