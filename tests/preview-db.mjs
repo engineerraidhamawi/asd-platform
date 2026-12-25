@@ -1,5 +1,5 @@
 import {execFileSync,spawn} from 'node:child_process'
-import {mkdtempSync,writeFileSync,chownSync,readFileSync} from 'node:fs'
+import {readdirSync,symlinkSync,existsSync,mkdtempSync,writeFileSync,chownSync,readFileSync} from 'node:fs'
 import {randomUUID} from 'node:crypto'
 import {setTimeout as pause} from 'node:timers/promises'
 import {pathToFileURL} from 'node:url'
@@ -8,6 +8,13 @@ const tmp=mkdtempSync('/tmp/intake-')
 const env={PATH:process.env.PATH,HOME:tmp,LANG:'C',NEXT_TELEMETRY_DISABLED:'1'}
 execFileSync('npm',['install','--prefix',tmp,'--ignore-scripts','--no-audit','--no-fund','@embedded-postgres/linux-x64'],{env,stdio:'inherit'})
 const pg=await import((await import('node:module')).createRequire(tmp+'/index.js').resolve('@embedded-postgres/linux-x64'))
+const lib=tmp+'/node_modules/@embedded-postgres/linux-x64/native/lib'
+env.LD_LIBRARY_PATH=lib
+for(const file of readdirSync(lib)){
+  const match=file.match(/^(.*\.so\.\d+)\./)
+  if(match && !existsSync(lib+'/'+match[1]))symlinkSync(file,lib+'/'+match[1])
+}
+console.log(readdirSync(lib).filter(s=>s.includes('libpq')))
 const opts={env,cwd:tmp,stdio:'inherit'}
 if(process.getuid()===0){
   opts.uid=opts.gid=65534
