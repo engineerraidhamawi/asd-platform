@@ -4,7 +4,7 @@ const synthetic = process.env.INTAKE_DEV==='1' && new URL(process.env.DATABASE_U
 if (!synthetic && process.env.VERCEL_ENV!=='production') process.exit(0)
 const db=new PrismaClient({log:[]})
 try {
-  const sql=readFileSync('prisma/upgrade-intake.sql','utf8')
+  const sql=readFileSync('prisma/upgrade-intake.sql','utf8')+'\n'+readFileSync('prisma/care.sql','utf8')
   await db.$transaction(async tx=>{
     await tx.$executeRawUnsafe("SET LOCAL lock_timeout = '5s'")
     const rows=await tx.$queryRawUnsafe("SELECT table_name FROM information_schema.tables WHERE table_schema=current_schema()")
@@ -17,6 +17,7 @@ try {
       if(!/^CREATE (TABLE|INDEX) /.test(stmt))throw Error('unexpected migration statement')
       await tx.$executeRawUnsafe(stmt.replace(/^CREATE (TABLE|INDEX) /,'CREATE $1 IF NOT EXISTS '))
     }
+    await tx.$queryRawUnsafe('SELECT id,"patientId","authorId",kind,source,body,category,level,day,ref,"createdAt" FROM "CareEntry" LIMIT 0')
     await tx.$queryRawUnsafe('SELECT digest, "userId", "expiresAt" FROM "LoginSession" LIMIT 0')
   },{timeout:30000})
   console.log('ASD session schema verified')

@@ -17,6 +17,7 @@ model User {
   updatedAt DateTime @updatedAt
   patients  Patient[] @relation("DoctorPatients")
   children  Patient[] @relation("PatientParent")
+  authored CareEntry[]
   loginSessions LoginSession[]
   auditLogs AuditLog[]
 }
@@ -33,6 +34,7 @@ model Patient {
   updatedAt   DateTime   @updatedAt
   createdBy   User?      @relation("DoctorPatients", fields: [createdById], references: [id])
   parent      User?      @relation("PatientParent", fields: [parentId], references: [id])
+  entries CareEntry[]
   sessions    Session[]
   @@index([createdById, createdAt])
   @@index([parentId, createdAt])
@@ -107,4 +109,21 @@ model LoginSession {
   user User @relation(fields: [userId], references: [id], onDelete: Cascade)
   @@index([expiresAt])
   @@index([userId])
+}
+
+model CareEntry {
+  id String @id @default(cuid())
+  patientId String
+  authorId String
+  source String
+  kind String
+  body String
+  category String
+  level String
+  day String
+  ref String
+  createdAt DateTime @default(now())
+  patient Patient @relation(fields:[patientId],references:[id],onDelete:Restrict)
+  author User @relation(fields:[authorId],references:[id],onDelete:Restrict)
+  @@index([patientId,createdAt])
 }

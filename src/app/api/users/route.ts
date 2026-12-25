@@ -67,6 +67,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
+    if(await db.careEntry.count({where:{OR:[{authorId:id},{patient:{createdById:id}},{patient:{parentId:id}}]}}))return NextResponse.json({error:'Linked care history'},{status:409})
     for (const patient of user.patients) {
       for (const session of patient.sessions) {
         await db.assessment.deleteMany({ where: { sessionId: session.id } });

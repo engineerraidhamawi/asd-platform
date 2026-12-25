@@ -10,7 +10,7 @@ function access(req:NextRequest) {
 import {logAction} from '@/lib/audit'
 
 export async function GET(req:NextRequest) {
-  const {patient} = access(req)
+  const {patient,role} = access(req)
   const q = req.nextUrl.searchParams.get('q')?.trim()
   const page = Number(req.nextUrl.searchParams.get('page') || 0)
   if (!Number.isInteger(page) || page<0 || page>100000) return NextResponse.json([], {status:400})
@@ -22,7 +22,7 @@ export async function GET(req:NextRequest) {
       sessions:{select:{id:true,status:true,createdAt:true,assessments:{select:{type:true,completed:true}}}, orderBy:{createdAt:'desc'}}
     }
   })
-  return NextResponse.json(rows.slice(0,25),{headers:{'x-more':String(rows.length>25)}})
+  return NextResponse.json(rows.slice(0,25).map(row=>role==="patient"?{...row,notes:null}:row),{headers:{'x-more':String(rows.length>25)}})
 }
 
 export async function POST(req: NextRequest) {
@@ -113,6 +113,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Not authorized" }, { status: 403 });
     }
 
+    if(await db.careEntry.count({where:{patientId:id}})) return NextResponse.json({error:"Care history must be retained"},{status:409})
     const sessions = await db.session.findMany({ where: { patientId: id } });
     for (const s of sessions) {
       await db.assessment.deleteMany({ where: { sessionId: s.id } });
