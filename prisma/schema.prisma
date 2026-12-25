@@ -17,6 +17,7 @@ model User {
   updatedAt DateTime @updatedAt
   patients  Patient[] @relation("DoctorPatients")
   children  Patient[] @relation("PatientParent")
+  loginSessions LoginSession[]
   auditLogs AuditLog[]
 }
 
@@ -33,6 +34,8 @@ model Patient {
   createdBy   User?      @relation("DoctorPatients", fields: [createdById], references: [id])
   parent      User?      @relation("PatientParent", fields: [parentId], references: [id])
   sessions    Session[]
+  @@index([createdById, createdAt])
+  @@index([parentId, createdAt])
 }
 
 model Session {
@@ -46,6 +49,7 @@ model Session {
   patient         Patient    @relation(fields: [patientId], references: [id])
   assessments     Assessment[]
   result          Result?
+  @@index([patientId, createdAt])
 }
 
 model Assessment {
@@ -72,6 +76,7 @@ model Result {
   xaiReport      String    @default("{}")
   createdAt       DateTime   @default(now())
   updatedAt       DateTime   @updatedAt
+  @@index([sessionId, type])
   session         Session    @relation(fields: [sessionId], references: [id])
 }
 
@@ -93,4 +98,13 @@ model Question {
   en        String
   createdAt DateTime @default(now())
   @@unique([part, index])
+}
+
+model LoginSession {
+  digest String @id
+  userId String
+  expiresAt DateTime
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  @@index([expiresAt])
+  @@index([userId])
 }

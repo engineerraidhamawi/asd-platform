@@ -82,15 +82,27 @@ export function PatientListView() {
     setTimeout(() => setToasts(prev => prev.filter(t => t.id !== id)), 3000);
   }, [toastId]);
 
-  const loadPatients = () => {
-    apiFetch('/api/patients')
-      .then(r => r.json())
-      .then(setPatients)
-      .catch(() => {})
-      .finally(() => setLoading(false));
-  };
-
-  useEffect(() => { loadPatients(); }, []);
+  const [page,setPage] = useState(0)
+  const [more,setMore] = useState(false)
+  const [revision,refresh] = useState(0)
+  const loadPatients = () => refresh(n=>n+1)
+  useEffect(()=>{
+    const controller = new AbortController()
+    const timer = setTimeout(async ()=>{
+      try {
+        const res = await apiFetch('/api/patients?page='+page+'&q='+encodeURIComponent(search),{signal:controller.signal})
+        if (!res.ok) throw Error()
+        const rows = await res.json()
+        if (!controller.signal.aborted) {
+          setPatients(rows)
+          setMore(res.headers.get('x-more')==='true')
+        }
+      } catch {
+        if (!controller.signal.aborted) {setPatients([]);addToast(lang==='ar'?'تعذر تحميل البيانات':'Load failed','error')}
+      } finally {if (!controller.signal.aborted) setLoading(false)}
+    },200)
+    return ()=>{clearTimeout(timer);controller.abort()}
+  },[page,search,revision,lang])
 
   const getLastResult = (patient: PatientWithSessions) => {
     const completed = patient.sessions.filter(s => s.result);
@@ -137,11 +149,11 @@ export function PatientListView() {
     if (!name.trim()) return;
     setCreating(true);
     try {
-      await apiFetch('/api/patients', {
+      if (!(await apiFetch('/api/patients', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ name, age, gender, notes, createdById: user?.id }),
-      });
+      })).ok) throw Error();
       setShowNew(false); setName(''); setNotes('');
       loadPatients();
       addToast(lang === 'ar' ? '\u062a\u0645 \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0645\u0631\u064a\u0636 \u0628\u0646\u062c\u0627\u062d' : 'Patient created successfully', 'success');
@@ -151,7 +163,7 @@ export function PatientListView() {
 
   const handleDelete = async (id: string, patientName: string) => {
     if (!confirm(lang === 'ar' ? `\u0647\u0644 \u0623\u0646\u062a \u0645\u062a\u0623\u0643\u062f \u0645\u0646 \u062d\u0630\u0641 \u0627\u0644\u0645\u0631\u064a\u0636 "${patientName}"\u061f` : `Delete patient "${patientName}"?`)) return;
-    await apiFetch(`/api/patients?id=${id}&userId=${user?.id}`, { method: 'DELETE' });
+    if (!(await apiFetch('/api/patients?id='+id,{method:'DELETE'})).ok) return addToast(lang==='ar'?'تعذر الحذف':'Delete failed','error');
     loadPatients();
     addToast(lang === 'ar' ? '\u062a\u0645 \u0627\u0644\u062d\u0630\u0641' : 'Patient deleted', 'success');
   };
@@ -167,11 +179,11 @@ export function PatientListView() {
     if (!editId || !editName.trim()) return;
     setSaving(true);
     try {
-      await apiFetch('/api/patients', {
+      if (!(await apiFetch('/api/patients', {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ id: editId, name: editName, age: editAge, gender: editGender, notes: editNotes }),
-      });
+      })).ok) throw Error();
       setEditId(null); loadPatients();
       addToast(lang === 'ar' ? '\u062a\u0645 \u062a\u062d\u062f\u064a\u062b \u0628\u064a\u0627\u0646\u0627\u062a \u0627\u0644\u0645\u0631\u064a\u0636' : 'Patient updated', 'success');
     } catch { addToast(lang === 'ar' ? '\u0641\u0634\u0644 \u0627\u0644\u062d\u0641\u0638' : 'Save failed', 'error'); }
@@ -184,6 +196,7 @@ export function PatientListView() {
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ patientId: patient.id, userId: user?.id }),
     });
+    if (!sessRes.ok) return addToast(lang==='ar'?'تعذر بدء الجلسة':'Session failed','error');
     const session = await sessRes.json();
     startSession(session.id, patient.id, patient.name, patient.age, patient.gender);
   };
@@ -194,14 +207,13 @@ export function PatientListView() {
 
   const handleExportCSV = () => {
     const rows = [lang === 'ar'
-      ? ['\u0627\u0644\u0627\u0633\u0645', '\u0627\u0644\u0639\u0645\u0631', '\u0627\u0644\u062c\u0646\u0633', '\u0627\u0644\u062c\u0644\u0633\u0627\u062a', '\u0627\u0644\u0645\u0643\u062a\u0645\u0644\u0629', '\u0622\u062e\u0631 \u0645\u0633\u062a\u0648\u0649 \u062e\u0637\u0648\u0631\u0629', '\u0622\u062e\u0631 \u062f\u0631\u062c\u0629', '\u0627\u0644\u0645\u0644\u0627\u062d\u0638\u0627\u062a', '\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0625\u0646\u0634\u0627\u0621']
-      : ['Name', 'Age', 'Gender', 'Sessions', 'Completed', 'Last Risk Level', 'Last Risk Score', 'Notes', 'Created At']
+      ? ['\u0627\u0644\u0627\u0633\u0645', '\u0627\u0644\u0639\u0645\u0631', '\u0627\u0644\u062c\u0646\u0633', '\u0627\u0644\u062c\u0644\u0633\u0627\u062a', '\u0627\u0644\u0645\u0643\u062a\u0645\u0644\u0629', '\u0627\u0644\u0645\u0644\u0627\u062d\u0638\u0627\u062a', '\u062a\u0627\u0631\u064a\u062e \u0627\u0644\u0625\u0646\u0634\u0627\u0621']
+      : ['Name', 'Age', 'Gender', 'Sessions', 'Completed', 'Notes', 'Created At']
     ];
     for (const p of sorted) {
-      const completed = p.sessions.filter(s => s.result);
-      const last = completed.length > 0 ? completed[completed.length - 1].result : null;
+      const completed = p.sessions.filter(s => s.status==='completed');
       rows.push([p.name, String(p.age), p.gender, String(p.sessions.length), String(completed.length),
-        last ? last.riskLevel : '', last ? String(last.riskScore) : '', p.notes || '',
+        p.notes || '',
         new Date(p.createdAt).toLocaleDateString(lang === 'ar' ? 'ar-SA' : 'en-US'),
       ]);
     }
@@ -260,10 +272,10 @@ export function PatientListView() {
       <div className="flex gap-3 flex-wrap">
         <div className="relative flex-1 min-w-[200px]">
           <Search className={`absolute top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400 ${dir === 'rtl' ? 'right-3' : 'left-3'}`} />
-          <Input value={search} onChange={e => setSearch(e.target.value)} placeholder={lang === 'ar' ? '\u0628\u062d\u062b \u0639\u0646 \u0645\u0631\u064a\u0636...' : 'Search patients...'} className={`${dir === 'rtl' ? 'pr-9' : 'pl-9'}`} />
+          <Input value={search} onChange={e => {setPage(0);setSearch(e.target.value)}} placeholder={lang === 'ar' ? '\u0628\u062d\u062b \u0639\u0646 \u0645\u0631\u064a\u0636...' : 'Search patients...'} className={`${dir === 'rtl' ? 'pr-9' : 'pl-9'}`} />
         </div>
         <div className="flex gap-1">
-          {(['name', 'age', 'date', 'risk'] as SortKey[]).map(key => (
+          {(['name', 'age', 'date'] as SortKey[]).map(key => (
             <button key={key} onClick={() => toggleSort(key)} className={"px-2.5 py-1.5 rounded-lg text-[10px] font-medium border transition-colors " + (sortKey === key ? 'border-emerald-300 bg-emerald-50 text-emerald-700' : 'border-gray-200 text-gray-500 hover:border-gray-300')}>
               {SORT_LABELS[key][lang]}
               <ArrowUpDown className={"w-3 h-3 inline-block " + (sortKey === key ? (sortAsc ? 'rotate-180' : '') : 'opacity-30')} />
@@ -295,6 +307,12 @@ export function PatientListView() {
       )}
 
       {/* Patient List */}
+      <nav className="flex items-center gap-4">
+        <Button disabled={!page} onClick={()=>setPage(page-1)}>{lang==='ar'?'السابق':'Previous'}</Button>
+        {page+1}
+        <Button disabled={!more} onClick={()=>setPage(page+1)}>{lang==='ar'?'التالي':'Next'}</Button>
+        <small>{lang==='ar'?'الفرز والتصدير للصفحة الحالية':'Sort and export apply to this page'}</small>
+      </nav>
       {sorted.length === 0 ? (
         <div className="text-center py-16"><Users className="w-12 h-12 text-gray-300 mx-auto mb-3" /><p className="text-gray-500">{t('noPatients')}</p></div>
       ) : (
@@ -305,7 +323,7 @@ export function PatientListView() {
             const isEditing = editId === patient.id;
 
             // Gather unique completed assessment types from latest session with assessments
-            const latestWithAssess = [...patient.sessions].reverse().find(s => s.assessments && s.assessments.length > 0);
+            const latestWithAssess = patient.sessions.find(s => s.assessments && s.assessments.length > 0);
             const assessTypes = latestWithAssess
               ? [...new Set(latestWithAssess.assessments.filter((a: any) => a.completed).map((a: any) => a.type))]
               : [];

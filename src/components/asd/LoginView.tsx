@@ -17,31 +17,6 @@ export function LoginView() {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
-  const initialized = useRef(false);
-
-  useEffect(() => {
-    if (!initialized.current) {
-      initialized.current = true;
-      const userId = localStorage.getItem('userId');
-      if (userId) {
-        fetch('/api/auth/me', {
-          headers: { 'x-user-id': userId },
-        })
-          .then((r) => {
-            if (!r.ok) throw new Error('Not found');
-            return r.json();
-          })
-          .then((data) => {
-            const user: UserInfo = data.user;
-            setUser(user);
-          })
-          .catch(() => {
-            localStorage.removeItem('userId');
-          });
-      }
-    }
-  }, [setUser]);
-
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError('');
@@ -72,7 +47,7 @@ export function LoginView() {
       }
 
       const user: UserInfo = data.user;
-      localStorage.setItem('userId', user.id);
+
       setUser(user);
       useNotifStore.getState().add('success', 'تم تسجيل الدخول بنجاح', 'Logged in successfully');
     } catch {
@@ -175,33 +150,6 @@ export function LoginView() {
           </CardContent>
         </Card>
 
-        {/* Signup link */}
-        <div className='text-center text-sm text-slate-500'>
-          {t('noAccount')}{' '}
-          <button
-            onClick={() => navigate('signup')}
-            className='text-sky-600 hover:text-sky-700 font-semibold'
-          >
-            {t('signup')}
-          </button>
-        </div>
-
-        {/* Download project */}
-        <button
-          onClick={async () => {
-            const res = await fetch('/asd-platform.zip');
-            const blob = await res.blob();
-            const url = URL.createObjectURL(blob);
-            const a = document.createElement('a');
-            a.href = url; a.download = 'asd-platform.zip';
-            document.body.appendChild(a); a.click();
-            document.body.removeChild(a);
-            URL.revokeObjectURL(url);
-          }}
-          className='block w-full text-center text-[11px] text-slate-400 hover:text-sky-600 underline mt-1 py-2 transition-colors'
-        >
-          Download Project ZIP
-        </button>
       </div>
     </div>
   );
