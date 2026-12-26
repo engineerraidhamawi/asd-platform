@@ -12,8 +12,9 @@ interface NavItem {
 }
 
 const NAV_ITEMS: NavItem[] = [
+  {key:'training',icon:ClipboardList,labelKey:'training',roles:['student','admin']},
   { key: "dashboard", icon: LayoutDashboard, labelKey: "dashboard", roles: ["doctor", "monitor", "patient"] },
-  { key: "patients", icon: Users, labelKey: "patients", roles: ["doctor"] },
+  { key: "patients", icon: Users, labelKey: "patients", roles: ["doctor","admin"] },
   { key: "my-assessments", icon: ClipboardList, labelKey: "myAssessments", roles: ["patient"] },
   { key: "admin-users", icon: Shield, labelKey: "userManagement", roles: ["admin"] },
   { key: "admin-questions", icon: Database, labelKey: "questionsManagement", roles: ["admin"] },
@@ -41,7 +42,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
       </div>
       <nav className="flex-1 py-3 px-2 space-y-1 overflow-y-auto">
         {items.map(item => {
-          const isActive = currentView === item.key ||
+          const isActive = (user.role==="student"&&currentView==="dashboard")|| currentView === item.key ||
             (item.key === "patients" && currentView === "patient-detail");
           const Icon = item.icon;
           return (
@@ -101,7 +102,7 @@ export function MobileNav() {
     <div className="md:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-50 safe-area-bottom" dir={dir}>
       <div className="flex items-center justify-around py-1">
         {items.slice(0, 5).map(item => {
-          const isActive = currentView === item.key ||
+          const isActive = (user.role==="student"&&currentView==="dashboard")|| currentView === item.key ||
             (item.key === "patients" && currentView === "patient-detail");
           const Icon = item.icon;
           return (

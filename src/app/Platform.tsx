@@ -1,5 +1,6 @@
 "use client";
 
+import {Training} from '@/components/asd/Training'
 import {ClinicalShell} from './ClinicalShell'
 import dynamic from "next/dynamic";
 import { useEffect, useState, useRef } from "react";
@@ -79,6 +80,8 @@ export default function PlatformPage() {
   const isAssessmentFlow = ["consent", "assess-facial", "assess-questionnaire", "analyzing", "results"].includes(currentView);
 
   const renderMainView = () => {
+    if(user?.role==='student'&&currentView!=='profile'||currentView==='training'&&['admin','doctor'].includes(user?.role||''))return <Training/>
+    if(user?.role==='patient'&&currentView!=='profile')return currentView==='patient-detail'?<PatientDetailView/>:<FamilyHome key={currentView}/>
     switch (currentView) {
       case "dashboard": return user?.role==='patient'?<FamilyHome/>:<DashboardView />;
       case "patients": return <PatientListView />;
@@ -185,20 +188,35 @@ export default function PlatformPage() {
 }
 
 function FamilyHome(){
-  const {setSelectedPatientId,navigate}=useAppStore()
-  const [ready,setReady]=useState(false)
+  const {setSelectedPatientId,navigate,currentView,privacy}=useAppStore()
+  const ar=useLanguage().lang==='ar'
+  const [children,list]=useState<{id:string,name:string,age:number}[]>([])
+  const [status,set]=useState('loading')
   useEffect(()=>{
     const c=new AbortController()
-    apiFetch('/api/patients',{signal:c.signal}).then(r=>r.json()).then(rows=>{
+    async function read(){
+      const rows:{id:string,name:string,age:number}[]=[]
+      for(let page=0;;page++){
+        const r=await apiFetch('/api/patients?page='+page,{signal:c.signal})
+        if(!r.ok)throw Error()
+        rows.push(...await r.json())
+        if(r.headers.get('x-more')!=='true')break
+      }
       if(c.signal.aborted)return
-      if(Array.isArray(rows)&&rows.length===1){
+      if(rows.length===1&&currentView==='dashboard'){
         setSelectedPatientId(rows[0].id)
         navigate('patient-detail')
-      }else setReady(true)
-    }).catch(()=>{if(!c.signal.aborted)setReady(true)})
+      }else{list(rows);set('ready')}
+    }
+    read().catch(()=>{if(!c.signal.aborted)set('error')})
     return ()=>c.abort()
-  },[navigate,setSelectedPatientId])
-  return ready?<PatientListView/>:<p role="status">…</p>
+  },[currentView,navigate,setSelectedPatientId])
+  return <section className="max-w-3xl mx-auto space-y-2">
+    <h1 className="text-xl font-bold">{ar?'أطفالي':'My children'}</h1>
+    {status==='loading'?'…':status==='error'?(ar?'تعذر التحميل':'Unable to load'):!children.length?(ar?'تواصل مع العيادة لربط ملف طفلك':'Contact your clinic to link a child.'):children.map((child,i)=>
+    <button key={child.id} className="family-child flex items-center justify-between w-full rounded-lg border bg-white dark:bg-slate-900 px-4 py-3" onClick={()=>{setSelectedPatientId(child.id);navigate('patient-detail')}}>
+      <strong>{privacy?'#'+(i+1):child.name}</strong><span className="text-teal-700">{ar?'فتح ملف الطفل':'Open child profile'}</span></button>)}
+  </section>
 }
 function NewAssessmentView() {
   const { user, startSession, navigate } = useAppStore();

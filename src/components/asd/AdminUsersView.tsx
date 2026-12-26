@@ -28,7 +28,7 @@ const ROLE_COLORS: Record<string, { bg: string; color: string }> = {
   patient: { bg: 'bg-amber-50 text-amber-700 border-amber-200', color: 'text-amber-600' },
 };
 
-const ROLES = ['admin', 'doctor', 'monitor', 'patient'];
+const ROLES = ['admin', 'doctor', 'monitor', 'patient','student'];
 
 export function AdminUsersView() {
   const { user } = useAppStore();

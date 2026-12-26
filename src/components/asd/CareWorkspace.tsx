@@ -16,7 +16,7 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
   const doctor=user?.role==='doctor'
   const t=(ar:string,en:string)=>lang==='ar'?ar:en
   const names:Record<string,string>={
-    overview:doctor?t('نظرة عامة','Overview'):t('طفلي','My child'),passport:t('جواز النمو','Developmental passport'),
+    publication:t('تقرير معتمد للأسرة','Approved family report'),overview:doctor?t('نظرة عامة','Overview'):t('طفلي','My child'),passport:t('جواز النمو','Developmental passport'),
     assessments:t('التقييمات','Assessments'),plan:t('خطة المتابعة','Care plan'),note:t('ملاحظة سريرية خاصة','Private clinical note'),
     observation:t('ملاحظة الأسرة','Family observation'),priority:t('أولوية الأسرة','Family priority'),strength:t('نقطة قوة','Strength'),
     message:t('الرسائل','Messages'),goal:t('هدف','Goal'),activity:t('الأنشطة','Activities'),appointment:t('المواعيد','Appointments'),
@@ -44,6 +44,7 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
   const label=privacy?code:child.name
   const format=(d:string)=>new Date(d.length===10?d+'T12:00:00Z':d).toLocaleDateString(lang==='ar'?'ar-EG-u-nu-latn':'en-GB',{timeZone:'Asia/Riyadh',day:'numeric',month:'short',year:'numeric'})
   useEffect(()=>{
+    if(user?.role==='admin')return
     const c=new AbortController()
     fetch('/api/care?patientId='+encodeURIComponent(child.id),{cache:'no-store',signal:c.signal})
       .then(r=>r.ok?r.json():Promise.reject()).then(d=>{
@@ -65,6 +66,7 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
   }
   function save(e:FormEvent<HTMLFormElement>){
     e.preventDefault()
+    if(kind==='publication'&&!confirm(t('اعتماد هذا النص ومشاركته مع الأسرة؟','Approve this text and share it with the family?')))return
     void send({...Object.fromEntries(new FormData(e.currentTarget)) as Record<string,string>,kind,ref:target?.id||''})
   }
   const all=(k:string)=>items.filter(x=>x.kind===k)
@@ -121,10 +123,11 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
     <small>{t('آخر ملاحظة مسجلة لكل شهر. — تعني عدم وجود ملاحظة.','Latest recorded observation per month. A dash means no observation.')}</small>
   </section>
   const achievements=<section>{title(t('الإنجازات','Achievements'),doctor&&tab==='passport'&&add('achievement'))}{rows(tab==='overview'?wins.slice(0,1):wins)}</section>
-  const tabs=doctor?['overview','passport','assessments','plan','notes','activity','appointment','message']:['overview','activity','passport','appointment','message','assessments','plan']
+  const tabs=doctor?['overview','passport','assessments','plan','notes','activity','appointment','message']:['overview','activity','passport','appointment','message','publication','plan']
   const timeline=[...items.filter(x=>!['cancel','done'].includes(x.kind)).map(x=>({id:x.id,date:x.createdAt,label:names[x.kind]})),...child.sessions.map(x=>({id:x.id,date:x.createdAt,label:t('جلسة تقييم','Assessment session')}))].sort((a,b)=>b.date.localeCompare(a.date))
   const printing=tab==='report'||tab==='passport'
   const actionLabel=kind==='note'?names.note:kind==='message'?t('رسالة جديدة','New message'):names[kind]
+  if(user?.role==='admin')return <section><button onClick={()=>navigate('patients')}>{t('المرضى','Patients')}</button><h1>{label}</h1>{children}</section>
   return <div className={'care '+(doctor?'clinical-record':'family-record')} dir={dir} data-care={tab}>
     <div className="care-line care-tools">
       <button onClick={()=>navigate(doctor?'patients':'my-assessments')}>{lang==='ar'?<ArrowRight/>:<ArrowLeft/>} {doctor?t('المرضى','Patients'):t('اختيار طفل','Choose child')}</button>
@@ -138,7 +141,7 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
       <div className="care-tools care-actions">
         {doctor&&<button className="bg-teal-700" disabled={busy} onClick={start}><ClipboardList/>{t('استبيان جديد','New questionnaire')}</button>}
         {doctor?add('note'):add('observation',t('تسجيل ملاحظة','Add observation'))}
-        {!printing?<button onClick={()=>show('report')}><FileText/>{names.report}</button>:<button disabled={status!=='ready'||!!kind} onClick={()=>window.print()}><Printer/>{t('طباعة / حفظ PDF','Print / Save PDF')}</button>}
+        {!printing?doctor&&<button onClick={()=>show('report')}><FileText/>{names.report}</button>:<button disabled={status!=='ready'||!!kind} onClick={()=>window.print()}><Printer/>{t('طباعة / حفظ PDF','Print / Save PDF')}</button>}
       </div>
     </section>
     <nav className="care-tabs">{tabs.map(key=><button key={key} data-tab={key} aria-pressed={key===tab} onClick={()=>show(key)}>{names[key]}</button>)}</nav>
@@ -174,7 +177,8 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
           {timeline.length?timeline.slice(0,6).map(x=><div key={x.id} className="care-event"><small>{format(x.date)}</small> {x.label}</div>):empty}</section>
           <section>{title(names.observation)}{rows(all('observation').slice(0,1))}</section></>:achievements}
       </div></div>}
-      {tab==='assessments'&&<section>{children}</section>}
+      {tab==='assessments'&&doctor&&<section>{children}</section>}
+      {(tab==='publication'||doctor&&tab==='assessments')&&<section>{title(names.publication,doctor&&add('publication',t('اعتماد ونشر تقرير','Approve and share report')))}{rows(all('publication'))}</section>}
       {tab==='activity'&&tasks(false)}
       {tab==='appointment'&&visits(false)}
       {tab==='plan'&&<>{plan}<section>{title(names.strength)}{rows(all('strength'))}</section><section>{title(names.priority)}{rows(all('priority'))}</section><section>{title(t('سجل الأهداف','Goal history'))}{rows(all('goal'))}</section></>}

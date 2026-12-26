@@ -17,6 +17,8 @@ model User {
   updatedAt DateTime @updatedAt
   patients  Patient[] @relation("DoctorPatients")
   children  Patient[] @relation("PatientParent")
+  learning TrainingTask[] @relation("Learner")
+  supervising TrainingTask[] @relation("Tutor")
   authored CareEntry[]
   loginSessions LoginSession[]
   auditLogs AuditLog[]
@@ -126,4 +128,19 @@ model CareEntry {
   patient Patient @relation(fields:[patientId],references:[id],onDelete:Restrict)
   author User @relation(fields:[authorId],references:[id],onDelete:Restrict)
   @@index([patientId,createdAt])
+}
+
+model TrainingTask {
+  id String @id @default(cuid())
+  learnerId String
+  tutorId String
+  lesson Int
+  attempts Int @default(0)
+  score Int?
+  feedback String @default("")
+  passedAt DateTime?
+  learner User @relation("Learner",fields:[learnerId],references:[id],onDelete:Restrict)
+  tutor User @relation("Tutor",fields:[tutorId],references:[id],onDelete:Restrict)
+  @@unique([learnerId,lesson])
+  @@index([tutorId])
 }
