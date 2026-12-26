@@ -47,6 +47,7 @@ export function ClinicalShell({children,logout}:{children:ReactNode,logout:()=>v
     ['patients',Users,tr('المرضى','Patients')],
     ['clinical-queue',ClipboardList,tr('التقييمات','Assessments')],
     ['clinical-reports',FileText,tr('التقارير','Reports')],
+    ['training',Brain,tr('الإشراف على الطلاب','Student supervision')],
     ['clinical-history',CalendarDays,tr('سجل الجلسات','Session history')]
   ]
   const go=(v:ViewType)=>{

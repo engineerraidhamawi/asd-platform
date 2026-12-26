@@ -4,7 +4,7 @@ export type ViewType =
   | 'login'
   | 'signup'
   | 'home'
-  | 'dashboard' | 'clinical-queue' | 'clinical-history' | 'clinical-reports' | 'register-patient' | 'choose-patient'
+  | 'dashboard' | 'training' | 'clinical-queue' | 'clinical-history' | 'clinical-reports' | 'register-patient' | 'choose-patient'
   | 'patients'
   | 'patient-detail'
   | 'new-assessment'

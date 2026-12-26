@@ -4,7 +4,7 @@ export const translations = {
     email: '\u0627\u0644\u0628\u0631\u064a\u062f \u0627\u0644\u0625\u0644\u0643\u062a\u0631\u0648\u0646\u064a', password: '\u0643\u0644\u0645\u0629 \u0627\u0644\u0645\u0631\u0648\u0631',
     name: '\u0627\u0644\u0627\u0633\u0645', role: '\u0627\u0644\u062f\u0648\u0631',
     admin: '\u0645\u062f\u064a\u0631 \u0627\u0644\u0646\u0638\u0627\u0645', doctor: '\u0637\u0628\u064a\u0628',
-    monitor: '\u0645\u0631\u0627\u0642\u0628/\u0628\u0627\u062d\u062b', patient: '\u0645\u0631\u064a\u0636/\u0648\u0644\u064a \u0623\u0645\u0631',
+    student:'طالب',training:'التدريب',monitor:'مراقب/باحث',patient:'ولي أمر',
     home: '\u0627\u0644\u0631\u0626\u064a\u0633\u064a\u0629', patients: '\u0627\u0644\u0645\u0631\u0636\u0649',
     newAssessment: '\u062a\u0642\u064a\u064a\u0645 \u062c\u062f\u064a\u062f', history: '\u0627\u0644\u0633\u062c\u0644',
     results: '\u0627\u0644\u0646\u062a\u0627\u0626\u062c', settings: '\u0627\u0644\u0625\u0639\u062f\u0627\u062f\u0627\u062a',
@@ -148,7 +148,7 @@ export const translations = {
   en: {
     login: 'Login', signup: 'Sign Up', email: 'Email', password: 'Password',
     name: 'Name', role: 'Role', admin: 'System Admin', doctor: 'Doctor',
-    monitor: 'Monitor/Researcher', patient: 'Patient/Parent',
+    monitor: 'Monitor/Researcher', patient:'Guardian',student:'Student',training:'Training',
     home: 'Home', patients: 'Patients', newAssessment: 'New Assessment',
     history: 'History', results: 'Results', settings: 'Settings',
     logout: 'Logout', dashboard: 'Dashboard',

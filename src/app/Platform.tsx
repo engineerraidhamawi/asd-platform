@@ -1,5 +1,6 @@
 "use client";
 
+import {Training} from '@/components/asd/Training'
 import {ClinicalShell} from './ClinicalShell'
 import dynamic from "next/dynamic";
 import { useEffect, useState, useRef } from "react";
@@ -79,6 +80,7 @@ export default function PlatformPage() {
   const isAssessmentFlow = ["consent", "assess-facial", "assess-questionnaire", "analyzing", "results"].includes(currentView);
 
   const renderMainView = () => {
+    if(user?.role==='student'&&currentView!=='profile'||currentView==='training'&&['admin','doctor'].includes(user?.role||''))return <Training/>
     if(user?.role==='patient'&&currentView!=='profile')return currentView==='patient-detail'?<PatientDetailView/>:<FamilyHome key={currentView}/>
     switch (currentView) {
       case "dashboard": return user?.role==='patient'?<FamilyHome/>:<DashboardView />;
@@ -193,7 +195,7 @@ function FamilyHome(){
   useEffect(()=>{
     const c=new AbortController()
     async function read(){
-      const rows=[]
+      const rows:{id:string,name:string,age:number}[]=[]
       for(let page=0;;page++){
         const r=await apiFetch('/api/patients?page='+page,{signal:c.signal})
         if(!r.ok)throw Error()

@@ -3,7 +3,7 @@ import bcrypt from 'bcryptjs';
 import { db } from '@/lib/db';
 import { logAction } from '@/lib/audit';
 
-const VALID_ROLES = ['admin', 'doctor', 'monitor', 'patient'];
+const VALID_ROLES = ['admin', 'doctor', 'monitor', 'patient','student'];
 
 export async function POST(request: NextRequest) {
   try {

@@ -23,7 +23,7 @@ try {
   }
   const hash=await bcrypt.hash(password,10)
   const accounts={}
-  for(const role of ['doctor','patient','monitor','admin']){
+  for(const role of ['doctor','patient','monitor','admin','student']){
     const email=role+'@example.invalid'
     const user=await db.user.create({data:{name:role,role,email,password:hash}})
     const r=await request('auth/login','',{email,password})
@@ -34,6 +34,19 @@ try {
     accounts[role]={cookie,id:user.id}
   }
   const {doctor,patient,monitor,admin}=accounts
+  const student=accounts.student
+  for(const route of ['patients','sessions','results','users','care','stats','assessments','questions'])await request(route,student.cookie,undefined,'GET',403)
+  await request('training',patient.cookie,undefined,'GET',403)
+  await request('training',admin.cookie,{learnerId:student.id,tutorId:doctor.id})
+  const assigned=await (await request('training',student.cookie)).json()
+  assert.equal(assigned.tasks.length,3)
+  assert.equal(assigned.people.length,0)
+  const id=assigned.tasks[0].id
+  await request('training',student.cookie,{id,feedback:'invalid'},'POST',400)
+  await request('training',doctor.cookie,{id,feedback:'Check the source'})
+  assert.equal((await (await request('training',student.cookie,{id,answers:[0,0]})).json()).score,50)
+  await request('training',student.cookie,{id,answers:[1,0]})
+  await request('training',student.cookie,{id,answers:[1,0]},'POST',403)
   await request('users',doctor.cookie,undefined,'GET',403)
   await request('users',admin.cookie)
   await request('patients',monitor.cookie,undefined,'GET',403)

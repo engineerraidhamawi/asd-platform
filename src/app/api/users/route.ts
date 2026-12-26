@@ -12,6 +12,7 @@ export async function PATCH(req: NextRequest) {
     const data: any = {};
     if (name) data.name = name;
     if (email) data.email = email;
+    if(role&&!['doctor','admin','patient','student','monitor'].includes(role))return NextResponse.json({error:'Invalid role'},{status:400})
     if (role) data.role = role;
     if (password) {
       const bcrypt = await import('bcryptjs')
