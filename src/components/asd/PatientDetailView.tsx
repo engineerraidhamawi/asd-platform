@@ -4,6 +4,7 @@ import {useLanguage} from '@/hooks/useLanguage'
 import {useAppStore} from '@/store/useAppStore'
 import {STEPS} from '@/lib/questions'
 import {summarize} from '@/lib/intake'
+import {CareWorkspace} from './CareWorkspace'
 import {ResultsView} from './ResultsView'
 
 type Patient = {id:string,name:string,age:number,gender:string,notes:string,sessions:{id:string,status:string,createdAt:string}[]}
@@ -62,13 +63,10 @@ export function PatientDetailView(){
       }
     } catch {setError(true)} finally {setBusy(false)}
   }
-  return <section dir={dir} className="mx-auto max-w-3xl space-y-5">
-    <button onClick={()=>navigate('patients')}>{ar?'المرضى':'Patients'}</button>
+  if(!patient)return <button onClick={()=>navigate('patients')}>{error?(ar?'تعذر تحميل الملف · العودة':'Record unavailable · Back'):'…'}</button>
+  return <CareWorkspace key={patient.id} child={patient} start={()=>open()} busy={busy}><div dir={dir} className="space-y-3">
     {error && <p role="alert">{ar?'تعذر فتح الجلسة أو لا يوجد ملخص متوافق':'Session unavailable or no compatible summary'}</p>}
     {patient && <>
-      <h1 className="text-2xl font-bold">{privacy?'ASD-'+patient.id.slice(-8).toUpperCase():patient.name+' · '+patient.age}</h1>
-      {!privacy&&<p>{patient.notes}</p>}
-      <button className="rounded-lg bg-teal-700 px-4 py-2 text-white" disabled={busy} onClick={()=>open()}>{ar?'استبيان جديد':'New questionnaire'}</button>
       {patient.sessions.filter(s=>s.status==='completed').length>=2&&<button className="mx-3 text-teal-700" disabled={busy} onClick={compareLatest}>{ar?'مقارنة آخر استبيانين متوافقين':'Compare latest compatible responses'}</button>}
       {compare&&<section className="c-panel">
         <h2>{ar?'التغير في الإجابات':'Response changes'}</h2>
@@ -91,5 +89,5 @@ export function PatientDetailView(){
         }}>{s.status==='pending'?(ar?'مراجعة الموافقة':'Review consent'):(ar?'متابعة':'Continue')}</button>}
       </div>)}
     </>}
-  </section>
+  </div></CareWorkspace>
 }

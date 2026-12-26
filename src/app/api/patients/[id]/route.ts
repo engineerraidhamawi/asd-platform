@@ -31,7 +31,7 @@ export async function GET(
     if (!patient) {
       return NextResponse.json({ error: 'Patient not found' }, { status: 404 });
     }
-    return NextResponse.json(patient);
+    return NextResponse.json(access(_req).role==="patient"?{...patient,notes:null}:patient);
   } catch (error) {
     return NextResponse.json({ error: 'Failed to fetch patient' }, { status: 500 });
   }
