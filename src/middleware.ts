@@ -20,6 +20,11 @@ export async function middleware(req:NextRequest) {
     })
     if (!session || session.expiresAt <= new Date()) return deny(401)
     const {id,role} = session.user
+    if(role==='patient'){
+      const readChild=req.method==='GET' && (path==='/api/patients'||/^\/api\/patients\/[a-z0-9]+$/.test(path))
+      if(!readChild && !['/api/auth/me','/api/users/profile','/api/care'].includes(path))return deny()
+    }
+    if(path==='/api/patients'&&req.method==='DELETE'&&role!=='admin')return deny()
     if (role==='monitor' && !['/api/auth/me','/api/stats','/api/users/profile'].includes(path)) return deny()
     if (!['admin','doctor','patient','monitor'].includes(role)) return deny()
     const shared = ['/api/care','/api/auth/me','/api/users/profile','/api/stats','/api/patients','/api/sessions','/api/assessments','/api/results','/api/questions']

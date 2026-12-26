@@ -257,7 +257,7 @@ export function PatientListView() {
           <p className="text-sm text-gray-500 mt-1">{sorted.length} {lang === 'ar' ? '\u0645\u0631\u064a\u0636' : 'patients'}</p>
         </div>
         <div className="flex gap-2">
-          {!privacy && patients.length > 0 && (
+          {user?.role==="admin" && !privacy && patients.length > 0 && (
             <Button variant="outline" onClick={handleExportCSV} className="gap-2">
               <Download className="w-4 h-4" /> {t('exportData')}
             </Button>
@@ -366,7 +366,7 @@ export function PatientListView() {
                         <Button size="sm" variant="outline" className="gap-1 text-xs" aria-label={lang==='ar'?'عرض الملف':'View record'} onClick={() => handleViewPatient(patient.id)}><Eye className="w-3 h-3" /></Button>
                         <Button size="sm" variant="outline" className="gap-1 text-xs" disabled={privacy||user?.role==="patient"} aria-label={lang==='ar'?'تعديل':'Edit'} onClick={() => handleStartEdit(patient)}><Pencil className="w-3 h-3" /></Button>
                         <Button size="sm" className="gap-1 text-xs bg-emerald-600 hover:bg-emerald-700" onClick={() => handleStartAssessment(patient)}><Activity className="w-3 h-3" />{lang==='ar'?'بدء':'Start'}</Button>
-                        <Button size="sm" variant="ghost" className="text-gray-400 hover:text-red-500" disabled={privacy||user?.role==="patient"} aria-label={lang==='ar'?'حذف':'Delete'} onClick={() => handleDelete(patient.id, patient.name)}><Trash2 className="w-3 h-3" /></Button>
+                        {user?.role==="admin"&&<Button size="sm" variant="ghost" className="text-gray-400 hover:text-red-500" disabled={privacy||user?.role==="patient"} aria-label={lang==='ar'?'حذف':'Delete'} onClick={() => handleDelete(patient.id, patient.name)}><Trash2 className="w-3 h-3" /></Button>}
                       </div>
                     </div>
                   )}
@@ -380,7 +380,7 @@ export function PatientListView() {
         <Button disabled={!page} onClick={()=>setPage(page-1)}>{lang==='ar'?'السابق':'Previous'}</Button>
         {page+1}
         <Button disabled={!more} onClick={()=>setPage(page+1)}>{lang==='ar'?'التالي':'Next'}</Button>
-        <small>{lang==='ar'?'الفرز والتصدير للصفحة الحالية':'Sort and export apply to this page'}</small>
+        {user?.role==="admin"&&<small>{lang==='ar'?'الفرز والتصدير للصفحة الحالية':'Sort and export apply to this page'}</small>}
       </nav>)}
     </div>
   );

@@ -60,7 +60,7 @@ export async function verifyLayout(origin,accounts){
     await page.locator('.care-solid').click()
     await page.getByText('Synthetic home observation',{exact:true}).first().waitFor()
     await page.locator('.care-tools button').first().click()
-    await page.locator('.patient-entry').first().waitFor();await measure('parent')
+    await page.locator('.family-child').first().waitFor();await measure('parent')
     await enter('admin');await page.locator('main table').first().waitFor();await measure('admin-users')
     await view('admin-questions');await view('audit-log')
     await enter('monitor');await measure('monitor-dashboard');await view('monitor-data')

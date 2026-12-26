@@ -22,7 +22,7 @@ export async function GET(req:NextRequest) {
       sessions:{select:{id:true,status:true,createdAt:true,assessments:{select:{type:true,completed:true}}}, orderBy:{createdAt:'desc'}}
     }
   })
-  return NextResponse.json(rows.slice(0,25).map(row=>role==="patient"?{...row,notes:null}:row),{headers:{'x-more':String(rows.length>25)}})
+  return NextResponse.json(rows.slice(0,25).map(row=>role==="patient"?{id:row.id,name:row.name,age:row.age,sessions:[]}:row),{headers:{'x-more':String(rows.length>25)}})
 }
 
 export async function POST(req: NextRequest) {
@@ -30,8 +30,9 @@ export async function POST(req: NextRequest) {
     const body = await req.json();
     const { name, age, gender, notes } = body;
     const {userId,role} = access(req)
-    const createdById = role === 'patient' ? undefined : userId
-    const parentId = role === 'patient' ? userId : role === 'admin' ? body.parentId : null
+    if(!['admin','doctor'].includes(role)||!userId)return NextResponse.json({error:'Forbidden'},{status:403})
+    const createdById=userId
+    const parentId=null
 
     const patient = await db.patient.create({
       data: {
@@ -109,7 +110,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Patient not found" }, { status: 404 });
     }
 
-    if (callerRole !== "admin" && patient.createdById !== callerId) {
+    if (callerRole !== "admin") {
       return NextResponse.json({ error: "Not authorized" }, { status: 403 });
     }
 

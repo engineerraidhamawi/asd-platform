@@ -6,7 +6,7 @@ const fail=(status=400)=>NextResponse.json({error:'Care record unavailable'},{st
 const identity=(req:NextRequest)=>({role:req.headers.get('x-user-role')||'',userId:req.headers.get('x-user-id')||''})
 const clean=(s:unknown)=>typeof s==='string'?s.trim():''
 const family=['observation','priority','message','done']
-const clinical=['strength','note','goal','skill','achievement','appointment','activity','message','cancel']
+const clinical=['publication','strength','note','goal','skill','achievement','appointment','activity','message','cancel']
 const categories=['communication','social','daily','motor']
 const levels=['assisted','practice','independent']
 
