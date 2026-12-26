@@ -6,7 +6,7 @@ import {useAppStore} from '@/store/useAppStore'
 import './care.css'
 
 type Entry={id:string,kind:string,body:string,level:string,category:string,ref:string,day:string,createdAt:string,source:string}
-type Child={id:string,name:string,age:number,sessions:{id:string,status:string,createdAt:string}[]}
+type Child={notes?:string|null,id:string,name:string,age:number,sessions:{id:string,status:string,createdAt:string}[]}
 const now=()=>new Date().toLocaleDateString('sv-SE',{timeZone:'Asia/Riyadh'})
 const domains=['communication','social','daily','motor']
 const options=['assisted','practice','independent']
