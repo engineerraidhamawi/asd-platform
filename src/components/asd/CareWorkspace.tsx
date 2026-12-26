@@ -44,6 +44,7 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
   const label=privacy?code:child.name
   const format=(d:string)=>new Date(d.length===10?d+'T12:00:00Z':d).toLocaleDateString(lang==='ar'?'ar-EG-u-nu-latn':'en-GB',{timeZone:'Asia/Riyadh',day:'numeric',month:'short',year:'numeric'})
   useEffect(()=>{
+    if(user?.role==='admin')return
     const c=new AbortController()
     fetch('/api/care?patientId='+encodeURIComponent(child.id),{cache:'no-store',signal:c.signal})
       .then(r=>r.ok?r.json():Promise.reject()).then(d=>{
@@ -126,6 +127,7 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
   const timeline=[...items.filter(x=>!['cancel','done'].includes(x.kind)).map(x=>({id:x.id,date:x.createdAt,label:names[x.kind]})),...child.sessions.map(x=>({id:x.id,date:x.createdAt,label:t('جلسة تقييم','Assessment session')}))].sort((a,b)=>b.date.localeCompare(a.date))
   const printing=tab==='report'||tab==='passport'
   const actionLabel=kind==='note'?names.note:kind==='message'?t('رسالة جديدة','New message'):names[kind]
+  if(user?.role==='admin')return <section><button onClick={()=>navigate('patients')}>{t('المرضى','Patients')}</button><h1>{label}</h1>{children}</section>
   return <div className={'care '+(doctor?'clinical-record':'family-record')} dir={dir} data-care={tab}>
     <div className="care-line care-tools">
       <button onClick={()=>navigate(doctor?'patients':'my-assessments')}>{lang==='ar'?<ArrowRight/>:<ArrowLeft/>} {doctor?t('المرضى','Patients'):t('اختيار طفل','Choose child')}</button>
