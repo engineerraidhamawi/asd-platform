@@ -33,7 +33,7 @@ export function ConsentView({demo=false}:{demo?:boolean}) {
     {icon:Lock,title_ar:'التفويض',title_en:'Authority',desc_ar:'لدي صلاحية تقديم هذه المعلومات.',desc_en:'I am authorized to provide these observations.'},
     {icon:Eye,title_ar:'الهدف',title_en:'Purpose',desc_ar:'هذا الاستبيان لجمع الملاحظات فقط ولا يقدم تشخيصاً.',desc_en:'This form collects observations only. It provides no diagnosis.'},
     {icon:Server,title_ar:'التخزين',title_en:'Storage',desc_ar:'تُحفظ الإجابات تلقائياً على الخادم كمسودة قبل الإرسال، وتبقى عند التوقف. لا حفظ في العرض التجريبي.',desc_en:'Outside the demo, answers are automatically saved on the server as a draft and retained if you stop before submission.'},
-    {icon:Shield,title_ar:'المراجعة',title_en:'Review',desc_ar:'يمكن للمختص المسؤول ومدير النظام مراجعة الإجابات.',desc_en:'The responsible clinician and administrator can review submitted answers.'},
+    {icon:Shield,title_ar:'المراجعة',title_en:'Review',desc_ar:'يمكن للأخصائي المسؤول مراجعة الإجابات المقدمة.',desc_en:'The assigned specialist can review submitted answers.'},
     {icon:Trash2,title_ar:'المشاركة',title_en:'Participation',desc_ar:'أشارك طوعاً ويمكنني التوقف قبل الإرسال.',desc_en:'I participate voluntarily and may stop before submitting.'}
   ]
 

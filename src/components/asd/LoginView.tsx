@@ -87,7 +87,7 @@ export function LoginView({preview=false}:{preview?:boolean}={}) {
                   type='email' disabled={preview}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder='doctor@example.com'
+                  placeholder='specialist@example.com'
                   className='h-12 rounded-xl border-slate-200 bg-white/70 focus:ring-sky-400/50 focus:border-sky-400 text-sm'
                   dir='ltr'
                 />

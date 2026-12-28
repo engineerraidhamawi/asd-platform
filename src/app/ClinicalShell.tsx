@@ -43,7 +43,7 @@ export function ClinicalShell({children,logout}:{children:ReactNode,logout:()=>v
   const home=view==='dashboard'
   const mode=home?'queue':view==='clinical-history'?'history':view==='clinical-reports'?'reports':view==='clinical-queue'?'open':''
   const nav:[ViewType,typeof Brain,string][]=[
-    ['dashboard',LayoutDashboard,tr('لوحة الطبيب','Clinical dashboard')],
+    ['dashboard',LayoutDashboard,tr('لوحة الأخصائي','Specialist dashboard')],
     ['patients',Users,tr('المرضى','Patients')],
     ['clinical-queue',ClipboardList,tr('التقييمات','Assessments')],
     ['clinical-reports',FileText,tr('التقارير','Reports')],

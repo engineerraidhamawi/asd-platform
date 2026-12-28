@@ -42,6 +42,10 @@ export async function verifyLayout(origin,accounts){
       await measure(v)
     }
     await enter(null);await measure('login')
+    async function checkLabels(){
+      const labels=await page.locator('main').first().innerText()
+      assert.doesNotMatch(labels,/\bdoctors?\b|طبيب|أطباء/i)
+    }
     await enter('patient')
     await page.locator('.family-record .care-quick').waitFor()
     await measure('family-home')
@@ -61,7 +65,7 @@ export async function verifyLayout(origin,accounts){
     await page.getByText('Synthetic home observation',{exact:true}).first().waitFor()
     await page.locator('.care-tools button').first().click()
     await page.locator('.family-child').first().waitFor();await measure('parent')
-    await enter('admin');await page.locator('main table').first().waitFor();await measure('admin-users')
+    await enter('admin');await page.locator('main table').first().waitFor();await measure('admin-users');await checkLabels();assert.match(await page.locator('main table').innerText(),/Specialist|أخصائي/)
     assert.equal(await page.locator('[data-nav],.c-row,.c-tiles').count(),0)
     assert.equal(await page.locator('main input[type=search],main table').count(),1)
     await enter('student')
@@ -78,7 +82,7 @@ export async function verifyLayout(origin,accounts){
     await enter('monitor');await measure('monitor-dashboard');await view('monitor-data')
     await enter('doctor')
     await page.locator('.c-tiles').waitFor()
-    await measure('dashboard')
+    await measure('dashboard');await checkLabels()
     await page.locator('.c-settings').click()
     await page.locator('main[data-view="profile"] input').first().waitFor()
     await measure('profile')

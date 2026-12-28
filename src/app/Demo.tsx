@@ -74,7 +74,7 @@ export default function Demo({tour=false}:{tour?:boolean}={}){
  <h2>{t('Activity choices','اختيارات الأنشطة')}</h2>
  {tasks.map((x,i)=><div key={i} className="line"><span>{tr(x)}</span><b>{play[i]<0?t('No entry','لم يُسجّل'):play[i]===3?t('Skipped','تم التخطي'):tr(choices[i][play[i]])}</b></div>)}
  <h2>{t('Next discussion · draft','النقاش القادم · مسودة')}</h2>
- {[t('Ask for another example','طلب مثال إضافي'),t('Discuss supports with family','مناقشة الدعم مع الأسرة'),t('Arrange clinician observation','ترتيب ملاحظة سريرية')].map((x,i)=><button key={i} aria-pressed={plan===i} onClick={()=>planSet(i)}>{x}</button>)}
+ {[t('Ask for another example','طلب مثال إضافي'),t('Discuss supports with family','مناقشة الدعم مع الأسرة'),t('Arrange specialist observation','ترتيب جلسة ملاحظة مع الأخصائي')].map((x,i)=><button key={i} aria-pressed={plan===i} onClick={()=>planSet(i)}>{x}</button>)}
  <p aria-live="polite">{[t('Which routine, setting and supports were present?','ما الروتين والبيئة ووسائل الدعم المتاحة؟'),t('Which supports would Noor like to try in both settings?','ما وسائل الدعم التي تفضل نور تجربتها في البيئتين؟'),t('Agree who will observe, in which setting and when to review.','حدّدوا من سيُجري الملاحظة وفي أي بيئة ومتى ستتم المراجعة.')][plan]}</p>
  </section>}
  </div></main>
