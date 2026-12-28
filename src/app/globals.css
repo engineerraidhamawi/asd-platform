@@ -133,3 +133,39 @@ body .academy .award{border-color:#00786f;border-top-color:#8355af}
 body .login-clinic .tayfa-form [data-slot=card-content]{padding:20px}
 .tayfa-head{width:70px}.pilot header strong{font-size:13px}
 }
+
+@media screen{
+body .pilot{padding:10px}
+body .pilot .wrap{max-width:1080px}
+body .pilot .wrap>header{padding:6px 12px}
+body .pilot section,body .pilot article{padding:12px;margin:8px 0}
+body .pilot :is(p,label,nav,footer){margin:6px 0}
+body .pilot .metrics,body .pilot .changes{margin:8px 0;gap:6px}
+body .pilot .metrics div,body .pilot .changes div{padding:7px 10px}
+body .pilot .metrics strong{font-size:21px}
+body .sc{padding-bottom:14px}
+body .sc header,body .sc .note{padding-block:6px}
+body .sc nav{margin-bottom:8px}
+body .sc section,body .sc .card,body .sc aside{padding:14px}
+body .sc .hero{gap:14px}
+body .sc h1{font-size:clamp(21px,2.4vw,27px)}
+body .general:not(.roomy) main[data-view]{padding:10px 14px 72px}
+body .login-clinic{padding-block:56px 16px}
+body .login-clinic .tayfa-form [data-slot=card-content]{padding:22px}
+}
+@media screen and (min-width:800px){
+body .pilot section>label:has(select){display:inline-flex;width:49%;margin-inline-end:1%;padding:5px 8px;border-bottom:1px solid #e6eef1}
+body .pilot section>label select{max-width:58%}
+body .pilot .wrap>nav{display:inline-flex;flex-wrap:wrap}
+body .pilot .wrap>p:empty{display:none}
+body .general:not(.roomy) main[data-view]{padding-bottom:12px}
+body .clinic:not(.roomy) .c-menu{padding-block:10px;gap:5px}
+body .clinic:not(.roomy) .c-head{padding-block:7px}
+body .clinic:not(.roomy) .c-tiles{padding-block:5px;margin-bottom:8px}
+}
+@media screen and (max-width:600px){
+body .pilot{padding:6px}
+body .pilot section,body .pilot article{padding:8px}
+body .pilot .pictures button{min-height:88px}
+body .sc .card,body .sc section{padding:10px}
+}
