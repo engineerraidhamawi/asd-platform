@@ -27,7 +27,7 @@ const prompts:Pair[]=[['What would you like to do after playing?','ماذا تح
 const choices:Pair[][]=[[['Read','القراءة'],['Rest','الراحة'],['Draw','الرسم']],[['Circle','دائرة'],['Square','مربع'],['Triangle','مثلث']],[['Pick fruit','أقطف الثمار'],['Plant a seed','أزرع بذرة'],['Water','أسقي النبتة']]]
 const icons=[['📖','☁️','✏️'],['●','■','▲'],['🍎','🌱','💧']]
 const blank=()=>[-1,-1,-1,-1]
-export default function Demo(){
+export default function Demo({tour=false}:{tour?:boolean}={}){
  const [en,language]=useState(false),[page,go]=useState(0),[home,H]=useState(blank),[school,S]=useState(blank),[play,P]=useState(()=>[-1,-1,-1]),[step,G]=useState(0),[paused,pause]=useState(false),[allowed,allow]=useState(false),[plan,planSet]=useState(-1),[old,legacy]=useState(false)
  const t=(a:string,b:string)=>en?a:b, tr=(v:Pair)=>v[en?0:1]
  const tabs=[t('Overview','نظرة عامة'),t('Family','الأسرة'),t('Teacher','المعلم'),t('Child','الطفل'),t('Clinical review','المراجعة السريرية')]
@@ -38,7 +38,7 @@ export default function Demo(){
  function move(n:number){go(n);pause(false)}
  const child=page===3&&step<3&&allowed
  const current=page===1?home:school
- if(old)return <><button onClick={()=>legacy(false)} style={{padding:16}}>{t('Return to school preview','العودة إلى تجربة المدرسة')}</button><Legacy/></>
+ if(old&&!tour)return <><button onClick={()=>legacy(false)} style={{padding:16}}>{t('Return to school preview','العودة إلى تجربة المدرسة')}</button><Legacy/></>
  return <main className="sc" dir={en?'ltr':'rtl'} lang={en?'en':'ar'}>
  <style>{css}</style>
  <header><div className="frame line"><strong><bdi>ASD</bdi>　/　{t('School & family','المدرسة والأسرة')}</strong><div className="line"><button onClick={()=>language(!en)}>{en?'العربية':'English'}</button>{!child&&<button onClick={()=>reset()}>{t('Clear demo','مسح التجربة')}</button>}</div></div></header>
@@ -50,7 +50,7 @@ export default function Demo(){
  <button className="primary" onClick={()=>move(1)}>{t('Start with family','ابدأ مع الأسرة')}</button> <button onClick={()=>reset(true)}>{t('Load example comparison','تحميل مثال للمقارنة')}</button></div>
  <aside><b>{t('Noor · 8 years','نور · ٨ سنوات')}</b><p>{t('Enjoys drawing and growing plants. Uses speech and picture cards.','تحب الرسم وزراعة النباتات. تتواصل بالكلام والبطاقات المصوّرة.')}</p><small>{t('FICTIONAL PROFILE','ملف افتراضي')}</small></aside></section>
  <div className="cards">{[home,school,play].map((a,i)=><button key={i} className="card" onClick={()=>move(i+1)}><small>0{i+1}</small><h2>{tabs[i+1]}</h2><p>{[t('Home routines','الروتين المنزلي'),t('Classroom activities','الأنشطة الصفية'),t('Three guided activities','ثلاثة أنشطة بإشراف بالغ')][i]}</p><progress value={count(a)} max={a.length}/><bdi>{count(a)} / {a.length}</bdi> {t('recorded','مسجّلة')}</button>)}</div>
- <div className="line"><button onClick={()=>legacy(true)}>{t('Previous intake preview','تجربة الاستبيان السابقة')}</button><button className="primary" onClick={()=>move(4)}>{tabs[4]}</button></div></>}
+ <div className="line">{tour?<a href="/" className="underline">{t("Return to ASD","العودة إلى المنصة")}</a>:<button onClick={()=>legacy(true)}>{t('Previous intake preview','تجربة الاستبيان السابقة')}</button>}<button className="primary" onClick={()=>move(4)}>{tabs[4]}</button></div></>}
  {(page===1||page===2)&&<section><small>{t('NOOR  /  PAST TWO WEEKS','نور  /  الأسبوعان الماضيان')}</small><h1>{page===1?t('At home','في المنزل'):t('At school','في المدرسة')}</h1>
  <p>{t('Choose what you observed in this setting. For support, select what helped. Leave unknown items blank.','اختر ما لاحظته في هذه البيئة. عند الحاجة للدعم اختر ما ساعد. اترك ما لا تعرفه فارغاً.')}</p>
  {domains.map((d,i)=><div className="item" key={i}><div className="line"><b>{tr(d)}</b><div>{levels.map((l,k)=><button key={k} aria-pressed={current[i]===k||k===1&&current[i]>2} onClick={()=>{(page===1?H:S)(change(current,i,current[i]===k?-1:k));planSet(-1)}}>{tr(l)}</button>)}</div></div>
