@@ -1,5 +1,5 @@
 import Platform from './Platform'
-import Demo from './Demo'
+import {LoginView} from '@/components/asd/LoginView'
 export default function Page() {
-  return process.env.VERCEL_ENV === 'preview' ? <Demo/> : <Platform/>
+  return process.env.VERCEL_ENV === 'preview' ? <LoginView preview/> : <Platform/>
 }

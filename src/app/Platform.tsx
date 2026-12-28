@@ -49,9 +49,7 @@ export default function PlatformPage() {
     return (
       <div className="min-h-screen flex items-center justify-center">
         <div className="text-center space-y-4">
-          <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center mx-auto animate-pulse">
-            <Brain className="w-8 h-8 text-white" />
-          </div>
+          <img className="tayfa-badge" width="40" src="/tayfa-symbol.svg" alt="طيفا"/>
           <p className="text-gray-500 text-sm">{t("loading")}</p>
         </div>
       </div>
@@ -77,7 +75,7 @@ export default function PlatformPage() {
     return <LoginView />;
   }
 
-  if(user?.role==='admin')return <main data-view="admin-users" dir={dir} className="min-h-screen bg-slate-50 text-slate-900 p-4"><div className="mx-auto max-w-5xl"><header className="flex items-center gap-4 rounded-xl bg-slate-900 text-white p-4 mb-4"><b className="flex-1">ASD · {lang==='ar'?'إدارة الحسابات':'Account management'}</b><button onClick={toggleLang}>{lang==='ar'?'EN':'عربي'}</button><button onClick={handleLogout}>{lang==='ar'?'خروج':'Sign out'}</button></header><AdminUsersView/></div></main>
+  if(user?.role==='admin')return <main data-view="admin-users" dir={dir} className="min-h-screen bg-slate-50 text-slate-900 p-4"><div className="mx-auto max-w-5xl"><header className="flex items-center gap-4 rounded-xl bg-slate-900 text-white p-4 mb-4"><b className="flex-1"><img style={{display:'inline-block',width:92,marginInlineEnd:12}} src="/tayfa-reverse.svg" alt="طيفا TAYFA"/> {lang==='ar'?'إدارة الحسابات':'Account management'}</b><button onClick={toggleLang}>{lang==='ar'?'EN':'عربي'}</button><button onClick={handleLogout}>{lang==='ar'?'خروج':'Sign out'}</button></header><AdminUsersView/></div></main>
   const isAssessmentFlow = ["consent", "assess-facial", "assess-questionnaire", "analyzing", "results"].includes(currentView);
 
   const renderMainView = () => {
@@ -121,9 +119,7 @@ export default function PlatformPage() {
               </button>
             )}
             <button onClick={() => navigate(user ? "dashboard" : "login")} className="flex items-center gap-2 hover:opacity-80 transition-opacity">
-              <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center">
-                <Brain className="w-4 h-4 text-white" />
-              </div>
+              <img className="tayfa-badge" width="40" src="/tayfa-symbol.svg" alt="طيفا"/>
               {!isAssessmentFlow && <span className="font-bold text-gray-900 text-sm hidden sm:inline">{t("platformTitle")}</span>}
             </button>
 

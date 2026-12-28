@@ -44,7 +44,7 @@ export default function School({demo}:{demo:boolean}){
  }
  const rounds=demo?['admin','schoolAdmin'].includes(role)||role==='teacher'&&(!r.permissions?.school||r.state!=='active')?[]:[{...r,name:t('Nour','نور'),age:8,submitted:!!r.responses?.school}]:data?.rounds||[]
  return <main className="pilot" dir={i?'rtl':'ltr'} lang={i?'ar':'en'}><style>{css}</style><div className="wrap">
- <header><strong>ASD　 /　{t('School follow-up','المتابعة المدرسية')}</strong><button onClick={()=>lang(1-i)}>{i?'English':'العربية'}</button>{demo?<button onClick={()=>{update(sample());switchTo('patient');say('')}}>{t('Reset','إعادة ضبط')}</button>:<a href="/">{t('Dashboard','الرئيسية')}</a>}</header>
+ <header><strong><img className="tayfa-head" alt="طيفا TAYFA" src="/tayfa-reverse.svg" width="96"/> {t('School follow-up','المتابعة المدرسية')}</strong><button onClick={()=>lang(1-i)}>{i?'English':'العربية'}</button>{demo?<button onClick={()=>{update(sample());switchTo('patient');say('')}}>{t('Reset','إعادة ضبط')}</button>:<a href="/">{t('Dashboard','الرئيسية')}</a>}</header>
  {demo&&<><p>{t('Fictional example · Changes clear on refresh. Approve a scope, then switch roles.','مثال افتراضي يمحى عند تحديث الصفحة. اختر نطاق الموافقة ثم انتقل بين الأدوار.')}</p>
  <button className="cta" onClick={()=>{
  const entry=(days:number,answers:number[])=>({at:new Date(Date.now()-days*86400000).toISOString(),answers})
@@ -216,11 +216,12 @@ function Progress({v,visits,i,demo}:{v:Round,visits:Visit[],i:number,demo:boolea
  frame.style.cssText='position:fixed;left:-10000px;width:800px;height:1050px;border:0'
  document.body.appendChild(frame)
  const doc=frame.contentDocument!,win=frame.contentWindow!
- doc.title='ASD – '+v.id.slice(0,8)
+ doc.title='TAYFA – '+v.id.slice(0,8)
  const style=doc.createElement('style');style.textContent=reportCss;doc.head.appendChild(style)
  for(const el of Array.from(root.current.children))doc.body.appendChild(el.cloneNode(true))
  win.onafterprint=()=>frame.remove()
  setTimeout(()=>frame.remove(),120000)
+ await Promise.all(Array.from(doc.images).map(img=>img.decode().catch(()=>{})))
  await doc.fonts.ready
  win.focus();win.print()
  }catch{warn(true)}
@@ -238,7 +239,7 @@ function Progress({v,visits,i,demo}:{v:Round,visits:Visit[],i:number,demo:boolea
  const tr=(e:string,a:string)=>l?a:e
  const headings=[tr('Home','المنزل'),tr('School','المدرسة'),tr('Latest clinic visit','أحدث زيارة للعيادة')]
  return <div key={l} className="sheet" lang={l?'ar':'en'} dir={l?'rtl':'ltr'}>
- <div className="band"><b>ASD　/　{demo?tr('FICTIONAL EXAMPLE','مثال افتراضي'):tr('Confidential · Clinician review','سري · لمراجعة الطبيب')}</b>
+ <div className="band"><img width="106" style={{display:"block",marginBottom:8}} src="/tayfa-logo.svg" alt="طيفا TAYFA"/><b>{demo?tr('FICTIONAL EXAMPLE','مثال افتراضي'):tr('Confidential · Clinician review','سري · لمراجعة الطبيب')}</b>
  <h1>{tr('Developmental observation report','تقرير متابعة تطور المهارات')}</h1>
  <b>{demo?tr('Nour','نور'):v.name} ({v.age})</b>　<bdi>#{v.id.slice(0,8)}</bdi>　{v.site||tr('Garden School','مدرسة الحديقة')}<br/>
  {tr('Prepared','تاريخ الإعداد')} {new Date().toLocaleDateString(l?'ar-EG':'en-GB')} · {tr('Clinic visits','زيارات العيادة')} {visits.length}</div>

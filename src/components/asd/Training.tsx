@@ -63,7 +63,7 @@ export function Training(){
     {student&&<div className={card}>{t('الحالات المجتازة','Cases passed')} · {passed} / 3
       <progress className="block w-full accent-teal-600" max={3} value={passed}/>
       {passed===3&&<section className="award text-center border-2 border-teal-600 p-6 space-y-3">
-        <h2 className="text-xl font-bold">ASD · {t('شهادة إتمام التدريب','Certificate of completion')}</h2>
+        <h2 className="text-xl font-bold"><img className="mx-auto mb-3" src="/tayfa-logo.svg" width="126" alt="طيفا TAYFA"/>{t('شهادة إتمام التدريب','Certificate of completion')}</h2>
         <strong>{user?.name}</strong><p>{t('أتم ثلاث حالات تدريبية افتراضية. هذه الشهادة ليست اعتماداً مهنياً.','Completed three simulated cases. This certificate carries no professional accreditation.')}</p>
         <time>{tasks.map(v=>v.passedAt||'').sort().pop()?.slice(0,10)}</time>
         <button className={button+' block mx-auto print:hidden'} onClick={()=>window.print()}>{t('طباعة الشهادة','Print certificate')}</button>
