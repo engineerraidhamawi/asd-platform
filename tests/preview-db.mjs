@@ -27,7 +27,7 @@ execFileSync(pg.initdb,['-D',tmp+'/pg','--no-sync','-U','synthetic','--pwfile='+
 const server=spawn(pg.postgres,['-D',tmp+'/pg','-h','127.0.0.1','-p','55321'],opts)
 try {
   await pause(1500)
-  const run={env:{...env,DATABASE_URL:'postgresql://synthetic:'+password+'@127.0.0.1:55321/intake_test',INTAKE_DEV:'1'},stdio:'inherit'}
+  const run={env:{...env,DATABASE_URL:'postgresql://synthetic:'+password+'@127.0.0.1:55321/intake_test',INTAKE_DEV:'1',SCHOOL_PILOT:'1'},stdio:'inherit'}
   const original=readFileSync('prisma/schema.prisma','utf8').split('model LoginSession')[0].replace(/^.*(loginSessions|CareEntry|TrainingTask).*$/gm,'').replace(/^.*@@index.*$/gm,'')
   writeFileSync(tmp+'/original.prisma',original)
   execFileSync('node_modules/.bin/prisma',['db','push','--skip-generate','--schema',tmp+'/original.prisma'],run)

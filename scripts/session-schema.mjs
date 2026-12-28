@@ -4,7 +4,7 @@ const synthetic = process.env.INTAKE_DEV==='1' && new URL(process.env.DATABASE_U
 if (!synthetic && process.env.VERCEL_ENV!=='production') process.exit(0)
 const db=new PrismaClient({log:[]})
 try {
-  const sql=readFileSync('prisma/upgrade-intake.sql','utf8')+'\n'+readFileSync('prisma/care.sql','utf8')+'\n'+readFileSync('prisma/training.sql','utf8')
+  const sql=readFileSync('prisma/upgrade-intake.sql','utf8')+'\n'+readFileSync('prisma/care.sql','utf8')+'\n'+readFileSync('prisma/training.sql','utf8')+(process.env.SCHOOL_PILOT==='1'?'\n'+readFileSync('prisma/school.sql','utf8'):'')
   await db.$transaction(async tx=>{
     await tx.$executeRawUnsafe("SET LOCAL lock_timeout = '5s'")
     const rows=await tx.$queryRawUnsafe("SELECT table_name FROM information_schema.tables WHERE table_schema=current_schema()")

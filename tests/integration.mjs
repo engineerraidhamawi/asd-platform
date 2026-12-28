@@ -137,6 +137,45 @@ try {
   await request('patients?id='+record.id,doctor.cookie,undefined,'DELETE',403)
   await request('patients?id='+record.id,admin.cookie,undefined,'DELETE',409)
   console.log('Care permissions and shared record passed')
+  if(process.env.SCHOOL_PILOT==='1'){
+    const email='school@example.com'
+    const read=async c=>(await (await request('school',c)).json()).rounds
+    const post=(c,b,status=200)=>request('school',c,b,'POST',status)
+    await post(admin.cookie,{op:'teacher',name:'Dana',email,password},201)
+    const tk=(await request('auth/login','',{email,password})).headers.get('set-cookie').split(';')[0]
+    for(const c of [monitor.cookie,student.cookie])await request('school',c,undefined,'GET',403)
+    await request('patients',tk,undefined,'GET',403)
+    const assign={op:'assign',id:record.id,email}
+    await post(patient.cookie,assign,403)
+    await post(doctor.cookie,assign,201)
+    await post(doctor.cookie,assign,409)
+    const [{id}]=await read(patient.cookie)
+    assert.equal((await read(tk)).length,0)
+    const answers=[1,0,2,4]
+    await post(tk,{op:'school',id,answers},404)
+    await post(patient.cookie,{op:'consent',id,confirmed:true,activities:true,school:true})
+    assert.deepEqual(Object.keys((await read(tk))[0]).sort(),['expiresAt','id','state','submitted'])
+    await post(tk,{op:'school',id,answers})
+    await post(tk,{op:'school',id,answers},409)
+    await post(patient.cookie,{op:'clinic',id,answers},403)
+    await post(patient.cookie,{op:'home',id,answers})
+    await post(patient.cookie,{op:'child',id,answers:[0,2,3]},403)
+    await post(patient.cookie,{op:'child',id,answers:[0,2,3],assent:true})
+    await post(doctor.cookie,{op:'clinic',id,answers})
+    assert.equal((await read(patient.cookie))[0].responses.school,undefined)
+    assert.equal(Object.keys((await read(doctor.cookie))[0].responses).length,4)
+    await post(patient.cookie,{op:'close',id})
+    assert.equal((await read(tk)).length,0)
+    await post(tk,{op:'school',id,answers},404)
+    await post(doctor.cookie,assign,201)
+    const next=(await read(patient.cookie))[0].id
+    await post(patient.cookie,{op:'consent',id:next,confirmed:true,activities:false,school:false})
+    assert.equal((await read(tk)).length,0)
+    await post(patient.cookie,{op:'child',id:next,answers:[0,1,2],assent:true},403)
+    await db.$executeRaw`UPDATE "SchoolRound" SET "expiresAt"=CURRENT_TIMESTAMP WHERE id=${next}`
+    await post(patient.cookie,{op:'home',id:next,answers},404)
+    console.log('School scope, consent, comparison, withdrawal and expiry passed')
+  }
   if(process.env.INTAKE_DEV)await (await import('./layout.mjs')).verifyLayout(origin,accounts)
   await request('auth/logout',patient.cookie,{})
   await request('auth/me',patient.cookie,undefined,'GET',401)
