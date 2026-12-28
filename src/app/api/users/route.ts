@@ -68,7 +68,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    if(process.env.SCHOOL_PILOT==='1' && (await db.$queryRaw<unknown[]>`SELECT r.id FROM "SchoolRound" r JOIN "Patient" p ON r."patientId"=p.id WHERE ${id} IN (r."parentId",r."doctorId",r."teacherId",p."createdById",p."parentId") LIMIT 1`).length)return NextResponse.json({error:'Linked school history'},{status:409})
+    if(process.env.SCHOOL_PILOT==='1' && (await db.$queryRaw<unknown[]>`SELECT manager AS id FROM "SchoolSite" WHERE manager=${id} UNION ALL SELECT teacher FROM "SchoolStaff" WHERE teacher=${id} UNION ALL SELECT child FROM "SchoolEnrollment" WHERE ${id} IN (doctor,guardian) UNION ALL SELECT r.id FROM "SchoolRound" r JOIN "Patient" p ON r."patientId"=p.id WHERE ${id} IN (r."parentId",r."doctorId",r."teacherId",p."createdById",p."parentId") LIMIT 1`).length)return NextResponse.json({error:'Linked school history'},{status:409})
     if(await db.careEntry.count({where:{OR:[{authorId:id},{patient:{createdById:id}},{patient:{parentId:id}}]}}))return NextResponse.json({error:'Linked care history'},{status:409})
     for (const patient of user.patients) {
       for (const session of patient.sessions) {

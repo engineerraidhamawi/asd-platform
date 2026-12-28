@@ -141,7 +141,25 @@ try {
     const email='school@example.com'
     const read=async c=>(await (await request('school',c)).json()).rounds
     const post=(c,b,status=200)=>request('school',c,b,'POST',status)
-    await post(admin.cookie,{op:'teacher',name:'Dana',email,password},201)
+    const manager=async name=>{
+      const login=name+'@example.invalid'
+      await post(admin.cookie,{op:'site',name,email:login,password,site:name},201)
+      return (await request('auth/login','',{email:login,password})).headers.get('set-cookie').split(';')[0]
+    }
+    const a=await manager('alfa'),b=await manager('beta')
+    const roster=async c=>(await (await request('school',c)).json()).sites
+    assert.equal((await roster(a)).length,1)
+    const site=(await roster(a))[0].id
+    const enrollment={op:'enroll',id:record.id,site,verified:true}
+    await post(a,enrollment,403)
+    await post(admin.cookie,{...enrollment,verified:false},400)
+    await post(admin.cookie,enrollment,201)
+    await post(admin.cookie,{...enrollment,site:(await roster(b))[0].id},409)
+    assert.equal((await roster(b))[0].enrolled,0)
+    await request('patients',a,undefined,'GET',403)
+    await post(a,{op:'teacher',name:'Dana',email,password},201)
+    await post(b,{op:'teacher',name:'Other',email:'other@example.com',password},201)
+    await post(doctor.cookie,{op:'assign',id:record.id,email:'other@example.com'},404)
     const tk=(await request('auth/login','',{email,password})).headers.get('set-cookie').split(';')[0]
     for(const c of [monitor.cookie,student.cookie])await request('school',c,undefined,'GET',403)
     await request('patients',tk,undefined,'GET',403)
@@ -164,7 +182,20 @@ try {
     await post(doctor.cookie,{op:'clinic',id,answers})
     assert.equal((await read(patient.cookie))[0].responses.school,undefined)
     assert.equal(Object.keys((await read(doctor.cookie))[0].responses).length,4)
+    assert.equal((await roster(a))[0].active,1)
+    assert.equal((await roster(b))[0].active,0)
+    const [backup]=await db.$queryRaw`SELECT responses FROM "SchoolRound" WHERE id=${id}`
+    assert.equal(typeof backup.responses.school,'string')
+    assert.ok(!JSON.stringify(backup).includes('answers'))
+    const archive=JSON.stringify(backup.responses)
+    await db.$transaction(async tx=>{
+      await tx.$executeRaw`UPDATE "SchoolRound" SET responses='{}'::jsonb WHERE id=${id}`
+      await tx.$executeRaw`UPDATE "SchoolRound" SET responses=${archive}::jsonb WHERE id=${id}`
+    })
+    assert.deepEqual((await read(doctor.cookie))[0].responses.school.answers,answers)
+    console.log('School isolation and encrypted response round trip passed')
     await post(patient.cookie,{op:'close',id})
+    assert.equal((await roster(a))[0].active,0)
     assert.equal((await read(tk)).length,0)
     await post(tk,{op:'school',id,answers},404)
     await post(doctor.cookie,assign,201)

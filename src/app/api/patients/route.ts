@@ -114,7 +114,7 @@ export async function DELETE(req: NextRequest) {
       return NextResponse.json({ error: "Not authorized" }, { status: 403 });
     }
 
-    if(process.env.SCHOOL_PILOT==='1' && (await db.$queryRaw<unknown[]>`SELECT r.id FROM "SchoolRound" r JOIN "Patient" p ON r."patientId"=p.id WHERE p.id=${id} LIMIT 1`).length)return NextResponse.json({error:'Linked school history'},{status:409})
+    if(process.env.SCHOOL_PILOT==='1' && (await db.$queryRaw<unknown[]>`SELECT child AS id FROM "SchoolEnrollment" WHERE child=${id} UNION ALL SELECT r.id FROM "SchoolRound" r JOIN "Patient" p ON r."patientId"=p.id WHERE p.id=${id} LIMIT 1`).length)return NextResponse.json({error:'Linked school history'},{status:409})
     if(await db.careEntry.count({where:{patientId:id}})) return NextResponse.json({error:"Care history must be retained"},{status:409})
     const sessions = await db.session.findMany({ where: { patientId: id } });
     for (const s of sessions) {

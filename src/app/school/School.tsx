@@ -10,10 +10,10 @@ const choices:Pair[][]=[[['Read','القراءة'],['Rest','الراحة'],['Dra
 const icons=[['📖','☁️','✏️'],['●','■','▲'],['🍎','🌱','💧']]
 const blank=()=>[-1,-1,-1,-1]
 
-type Role='doctor'|'teacher'|'patient'|'admin'
-type Round={id:string,name?:string,age?:number,teacher?:string,expiresAt:string,state:string,submitted?:boolean,permissions?:{school:boolean,activities:boolean},responses?:Record<string,{answers:number[],at:string}>}
-type Data={role:Role,patients:{id:string,name:string,age:number,notes?:string}[],rounds:Round[]}
-const roles={doctor:['Doctor','الطبيب'],patient:['Guardian','ولي الأمر'],teacher:['Teacher','المعلم'],admin:['Administrator','المسؤول']}
+type Role='doctor'|'teacher'|'patient'|'admin'|'schoolAdmin'
+type Round={site?:string,id:string,name?:string,age?:number,teacher?:string,expiresAt:string,state:string,submitted?:boolean,permissions?:{school:boolean,activities:boolean},responses?:Record<string,{answers:number[],at:string}>}
+type Data={sites?:{name:string,id:string,teachers:number,enrolled:number,active:number}[],role:Role,patients:{id:string,name:string,age:number,notes?:string}[],rounds:Round[]}
+const roles={schoolAdmin:['School manager','مدير المدرسة'],doctor:['Doctor','الطبيب'],patient:['Guardian','ولي الأمر'],teacher:['Teacher','المعلم'],admin:['Administrator','المسؤول']}
 const sample=():Round=>({id:'NOOR-008',state:'pending',teacher:'Dana',expiresAt:new Date(Date.now()+2592000000).toISOString()})
 export default function School({demo}:{demo:boolean}){
  const [i,lang]=useState(1),[data,set]=useState<Data>(),[role,switchTo]=useState<Role>('patient'),[r,update]=useState(sample),[msg,say]=useState(''),[busy,wait]=useState(false)
@@ -42,19 +42,24 @@ export default function School({demo}:{demo:boolean}){
  say('ok')
  }catch{say('error')}finally{wait(false)}
  }
- const rounds=demo?role==='admin'||role==='teacher'&&(!r.permissions?.school||r.state!=='active')?[]:[{...r,name:t('Nour','نور'),age:8,submitted:!!r.responses?.school}]:data?.rounds||[]
+ const rounds=demo?['admin','schoolAdmin'].includes(role)||role==='teacher'&&(!r.permissions?.school||r.state!=='active')?[]:[{...r,name:t('Nour','نور'),age:8,submitted:!!r.responses?.school}]:data?.rounds||[]
  return <main className="pilot" dir={i?'rtl':'ltr'} lang={i?'ar':'en'}><style>{css}</style><div className="wrap">
  <header><strong>ASD　 /　{t('School follow-up','المتابعة المدرسية')}</strong><button onClick={()=>lang(1-i)}>{i?'English':'العربية'}</button>{demo?<button onClick={()=>{update(sample());switchTo('patient');say('')}}>{t('Reset','إعادة ضبط')}</button>:<a href="/">{t('Dashboard','الرئيسية')}</a>}</header>
  {demo&&<><p>{t('Fictional example · Changes clear on refresh. Approve a scope, then switch roles.','مثال افتراضي يمحى عند تحديث الصفحة. اختر نطاق الموافقة ثم انتقل بين الأدوار.')}</p>
  <nav>{(Object.keys(roles) as Role[]).map(k=><button key={k} aria-pressed={role===k} onClick={()=>{switchTo(k);say('')}}>{roles[k][i]}</button>)}</nav></>}
  <p role="status">{msg==='error'?t('Unable to confirm. Check your access and refresh.','تعذر التأكيد. تحقق من صلاحياتك وحدّث الصفحة.'):msg==='ok'?t('Done','تم'):''}</p>
  <fieldset disabled={busy} key={current}>
- {current&&['doctor','admin'].includes(current)&&<section><h2>{current==='admin'?t('Create teacher account','إنشاء حساب معلم'):t('Invite a teacher for 30 days','طلب مشاركة معلم لمدة ٣٠ يومًا')}</h2>
- {demo?<p>{current==='admin'?t('Dana has a teacher account.','لدى دانا حساب معلم.'):t('Nour (8 years) enjoys drawing and gardening. Dana is assigned.','نور (٨ سنوات) تحب الرسم والزراعة. تم تعيين دانا.')}</p>:<form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;send({...Object.fromEntries(new FormData(form)),op:current==='doctor'?'assign':'teacher'});form.reset()}}>
- {current==='admin'?<><input required name="name" placeholder={t('Teacher name','اسم المعلم')}/><input name="password" required type="password" autoComplete="new-password" minLength={12} placeholder={t('Password (12+ characters)','كلمة المرور (١٢ حرفًا فأكثر)')}/></>:<select name="id" required aria-label={t('Child','الطفل')}><option value="">{t('Linked child','الطفل المرتبط')}</option>{data?.patients.map(p=><option key={p.id} value={p.id}>{p.name} ({p.age}) · {p.id.slice(-6)}</option>)}</select>}
- <input type="email" required name="email" placeholder={t('Teacher email','بريد المعلم')}/><button className="cta">{current==='admin'?t('Create','إنشاء'):t('Request consent','طلب الموافقة')}</button></form>}
+ {current&&['doctor','admin','schoolAdmin'].includes(current)&&<section>
+ {current!=='doctor'&&(demo?[{id:'demo',name:t('Garden School','مدرسة الحديقة'),teachers:1,enrolled:1,active:r.state==='active'&&r.permissions?.school?1:0}]:data?.sites)?.map(z=><article key={z.id}><strong>{z.name}</strong><p>{t('Teachers','المعلمون')} {z.teachers}　{t('Enrolled','المسجلون')} {z.enrolled}　{t('Authorized school rounds','المتابعات المصرّح بها')} {z.active}</p></article>)}
+ {!demo&&current==='admin'&&<form onSubmit={e=>{e.preventDefault();const fields=new FormData(e.currentTarget);send({op:'enroll',id:fields.get('id'),site:fields.get('site'),verified:fields.has('verified')})}}>
+ <h2>{t('Verify enrollment','توثيق التسجيل')}</h2><select required name="site" aria-label={t('School','المدرسة')}><option value="">—</option>{data?.sites?.map(z=><option key={z.id} value={z.id}>{z.name}</option>)}</select>
+ <input required name="id" placeholder={t('Full patient ID','معرّف الملف الكامل')}/><label><input required type="checkbox" name="verified"/>{t('I verified enrollment and guardian authority','تحققت من التسجيل وصلاحية ولي الأمر')}</label><button className="cta">{t('Enroll','تسجيل')}</button></form>}
+ <h2>{current==='admin'?t('Create school and manager','إنشاء مدرسة وحساب المدير'):current==='schoolAdmin'?t('Create teacher account','إنشاء حساب معلم'):t('Invite a teacher for 30 days','طلب مشاركة معلم لمدة ٣٠ يومًا')}</h2>
+ {demo?<p>{current==='admin'?t('School and guardian verified.','تم التحقق من المدرسة وولي الأمر.'):current==='schoolAdmin'?t('Dana has a teacher account.','لدى دانا حساب معلم.'):t('Nour (8 years) enjoys drawing and gardening. Dana is assigned.','نور (٨ سنوات) تحب الرسم والزراعة. تم تعيين دانا.')}</p>:<form onSubmit={e=>{e.preventDefault();const form=e.currentTarget;send({...Object.fromEntries(new FormData(form)),op:current==='doctor'?'assign':current==='admin'?'site':'teacher'});form.reset()}}>
+ {current!=='doctor'?<>{current==='admin'&&<input required name="site" placeholder={t('School','المدرسة')}/>}<input required name="name" placeholder={t('Account name','اسم الحساب')}/><input name="password" required type="password" autoComplete="new-password" minLength={12} placeholder={t('Password (12+ characters)','كلمة المرور (١٢ حرفًا فأكثر)')}/></>:<select name="id" required aria-label={t('Child','الطفل')}><option value="">{t('Linked child','الطفل المرتبط')}</option>{data?.patients.map(p=><option key={p.id} value={p.id}>{p.name} ({p.age}) · {p.id.slice(-6)}</option>)}</select>}
+ <input type="email" required name="email" placeholder={current==='admin'?t('Manager email','بريد المدير'):t('Teacher email','بريد المعلم')}/><button className="cta">{current!=='doctor'?t('Create','إنشاء'):t('Request consent','طلب الموافقة')}</button></form>}
  {current==='doctor'&&data?.patients.map(p=><details key={p.id}><summary>{p.name} ({p.age})</summary>{p.notes||t('No history recorded','لا توجد ملاحظات سابقة')}</details>)}</section>}
- {current&&current!=='admin'&&!rounds.length&&<section>{t('No available assignments','لا توجد مهام متاحة')}</section>}
+ {current&&!['schoolAdmin','admin'].includes(current)&&!rounds.length&&<section>{t('No available assignments','لا توجد مهام متاحة')}</section>}
  {current&&rounds.map(v=><Case key={v.id+v.state} v={v} role={current} i={i} send={send}/>)}
  </fieldset></div></main>
 }
@@ -65,7 +70,7 @@ function Case({v,role,i,send}:{v:Round,role:Role,i:number,send:(b:Record<string,
  const options=[...levels,...supports],id=v.id
  return <section><header><h2>{!teacher&&v.name+' ('+Number(v.age).toLocaleString(i?'ar-EG':'en')+t(' years',' سنوات')+') '}<small dir="ltr">#{id.slice(0,8)}</small></h2>
  <small>{t('Until','حتى')} {new Date(v.expiresAt).toLocaleString(i?'ar-EG':'en-GB')}</small></header>
- {!teacher&&<p>{t('Teacher','المعلم')} · {v.teacher}</p>}
+ {!teacher&&<p>{t('Teacher','المعلم')} · {v.teacher} · {v.site||t('Garden School','مدرسة الحديقة')}</p>}
  {v.state==='pending'&&(parent?<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);send({op:'consent',id,school:f.has('school'),activities:f.has('activities'),confirmed:true})}}>
  <p>{t('Your doctor can compare observations to plan support. The teacher sees only a reference and a blank form. You may withdraw anytime. Access ends but records are retained.','يقارن الطبيب الملاحظات لتخطيط الدعم. يرى المعلم رمزًا ونموذجًا فارغًا فقط. يمكنك سحب الموافقة في أي وقت. ينتهي الوصول وتبقى السجلات محفوظة.')}</p>
  <label><input type="checkbox" required/>{t('I am the guardian and agree to share home observations with the doctor','أنا ولي الأمر وأوافق على مشاركة ملاحظات المنزل مع الطبيب')}</label>

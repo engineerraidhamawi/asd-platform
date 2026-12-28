@@ -16,3 +16,8 @@ CREATE INDEX "SchoolRound_teacher" ON "SchoolRound"("teacherId","expiresAt");
 CREATE INDEX "SchoolRound_patient" ON "SchoolRound"("patientId","expiresAt");
 CREATE INDEX "SchoolRound_parent" ON "SchoolRound"("parentId","expiresAt");
 CREATE INDEX "SchoolRound_doctor" ON "SchoolRound"("doctorId","expiresAt");
+CREATE TABLE "SchoolSite" (id TEXT PRIMARY KEY, name TEXT NOT NULL UNIQUE, manager TEXT UNIQUE NOT NULL REFERENCES "User"(id) ON DELETE RESTRICT);
+CREATE TABLE "SchoolStaff" (teacher TEXT PRIMARY KEY REFERENCES "User"(id) ON DELETE RESTRICT, site TEXT NOT NULL REFERENCES "SchoolSite"(id));
+CREATE TABLE "SchoolEnrollment" (child TEXT PRIMARY KEY REFERENCES "Patient"(id) ON DELETE RESTRICT, site TEXT NOT NULL REFERENCES "SchoolSite"(id), guardian TEXT NOT NULL REFERENCES "User"(id), doctor TEXT NOT NULL REFERENCES "User"(id));
+CREATE INDEX "SchoolStaff_site" ON "SchoolStaff"(site);
+CREATE INDEX "SchoolEnrollment_site" ON "SchoolEnrollment"(site);

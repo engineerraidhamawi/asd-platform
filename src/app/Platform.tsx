@@ -76,8 +76,8 @@ export default function PlatformPage({school=false}:{school?:boolean}) {
   if (isAuthView) {
     return <LoginView />;
   }
-  const schoolLink=school&&['admin','doctor','patient','teacher'].includes(user?.role||'')?<a className="inline-block rounded-lg bg-teal-800 text-white px-3 py-1 text-sm" href="/school">{lang==='ar'?'متابعة المدرسة':'School follow-up'}</a>:null
-  if(String(user?.role)==='teacher')return <main className="p-6 flex gap-4">{schoolLink}<button onClick={handleLogout}>{lang==='ar'?'خروج':'Sign out'}</button></main>
+  const schoolLink=school&&['admin','doctor','patient','teacher','schoolAdmin'].includes(user?.role||'')?<a className="inline-block rounded-lg bg-teal-800 text-white px-3 py-1 text-sm" href="/school">{lang==='ar'?'متابعة المدرسة':'School follow-up'}</a>:null
+  if(['teacher','schoolAdmin'].includes(String(user?.role)))return <main className="p-6 flex gap-4">{schoolLink}<button onClick={handleLogout}>{lang==='ar'?'خروج':'Sign out'}</button></main>
 
   const isAssessmentFlow = ["consent", "assess-facial", "assess-questionnaire", "analyzing", "results"].includes(currentView);
 
