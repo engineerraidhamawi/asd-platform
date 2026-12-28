@@ -134,7 +134,9 @@ export async function POST(req:NextRequest){
  if(!permitted||r.state!=='active')return fail(403)
  if(r.responses[op])return fail(409)
  if(!Array.isArray(answers)||answers.length!==(op==='child'?3:4)||!answers.every(x=>Number.isInteger(x)&&x>=0&&x<=(op==='child'?3:6)))return fail()
- const payload=JSON.stringify({[op]:seal({answers,at:new Date().toISOString(),...(op==='child'?{assent:true}:{})},id+':'+op)})
+ const c=b.context
+ if(op==='child'&&(!c||!Array.isArray(c.seconds)||c.seconds.length!==3||!c.seconds.every((x:number)=>Number.isInteger(x)&&x>=0&&x<=3600)||typeof c.simple!=='boolean'||!Number.isInteger(c.focus)||c.focus<0||c.focus>3))return fail()
+ const payload=JSON.stringify({[op]:seal({answers,at:new Date().toISOString(),...(op==='child'?{assent:true,context:{seconds:c.seconds,simple:c.simple,focus:c.focus}}:{})},id+':'+op)})
  await tx.$executeRaw`UPDATE "SchoolRound" SET responses=responses||${payload}::jsonb WHERE id=${id}`
  }
  await audit(op.toUpperCase(),id)

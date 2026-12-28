@@ -1,5 +1,5 @@
 'use client'
-import {useState,useEffect} from 'react'
+import {useState,useEffect,useRef} from 'react'
 type Pair=[string,string]
 const domains:Pair[]=[['Asking for help','طلب المساعدة'],['Joining a shared activity','المشاركة في نشاط مشترك'],['Moving between activities','الانتقال بين الأنشطة'],['Taking a break from noise','أخذ استراحة من الضوضاء']]
 const levels:Pair[]=[['Independently','بشكل مستقل'],['With support','مع دعم'],['Not observed','لم تُتح فرصة للملاحظة']]
@@ -11,7 +11,7 @@ const icons=[['📖','☁️','✏️'],['●','■','▲'],['🍎','🌱','💧
 const blank=()=>[-1,-1,-1,-1]
 
 type Role='doctor'|'teacher'|'patient'|'admin'|'schoolAdmin'
-type Round={site?:string,id:string,name?:string,age?:number,teacher?:string,expiresAt:string,state:string,submitted?:boolean,permissions?:{school:boolean,activities:boolean},responses?:Record<string,{answers:number[],at:string}>}
+type Round={site?:string,id:string,name?:string,age?:number,teacher?:string,expiresAt:string,state:string,submitted?:boolean,permissions?:{school:boolean,activities:boolean},responses?:Record<string,{answers:number[],at:string,context?:Context}>}
 type Data={sites?:{name:string,id:string,teachers:number,enrolled:number,active:number}[],role:Role,patients:{id:string,name:string,age:number,notes?:string}[],rounds:Round[]}
 const roles={schoolAdmin:['School manager','مدير المدرسة'],doctor:['Doctor','الطبيب'],patient:['Guardian','ولي الأمر'],teacher:['Teacher','المعلم'],admin:['Administrator','المسؤول']}
 const sample=():Round=>({id:'NOOR-008',state:'pending',teacher:'Dana',expiresAt:new Date(Date.now()+2592000000).toISOString()})
@@ -33,7 +33,7 @@ export default function School({demo}:{demo:boolean}){
  const op=String(b.op)
  if(op==='close')update({...r,state:'closed',responses:{}})
  else if(op==='consent')update({...r,state:'active',permissions:{school:!!b.school,activities:!!b.activities}})
- else update({...r,responses:{...r.responses,[op]:{at:new Date().toISOString(),answers:b.answers as number[]}}})
+ else update({...r,responses:{...r.responses,[op]:{at:new Date().toISOString(),context:b.context as Context,answers:b.answers as number[]}}})
  }else{
  const res=await fetch('/api/school',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(b)})
  if(!res.ok)throw Error()
@@ -65,8 +65,8 @@ export default function School({demo}:{demo:boolean}){
 }
 function Case({v,role,i,send}:{v:Round,role:Role,i:number,send:(b:Record<string,unknown>)=>void}){
  const t=(e:string,a:string)=>i?a:e
- const [a,pick]=useState(blank),[play,start]=useState(false),[c,choose]=useState<number[]>([]),[paused,pause]=useState(false),[closing,close]=useState(false)
- const parent=role==='patient',teacher=role==='teacher',op=teacher?'school':parent?'home':'clinic',s=v.responses||{},n=c.length
+ const [a,pick]=useState(blank),[closing,close]=useState(false)
+ const parent=role==='patient',teacher=role==='teacher',op=teacher?'school':parent?'home':'clinic',s=v.responses||{}
  const options=[...levels,...supports],id=v.id
  return <section><header><h2>{!teacher&&v.name+' ('+Number(v.age).toLocaleString(i?'ar-EG':'en')+t(' years',' سنوات')+') '}<small dir="ltr">#{id.slice(0,8)}</small></h2>
  <small>{t('Until','حتى')} {new Date(v.expiresAt).toLocaleString(i?'ar-EG':'en-GB')}</small></header>
@@ -82,14 +82,72 @@ function Case({v,role,i,send}:{v:Round,role:Role,i:number,send:(b:Record<string,
  {s[op]||v.submitted?<p>{t('Observation submitted','تم إرسال الملاحظات')}</p>:<><h2>{t('What did you observe?','ماذا لاحظت؟')}</h2>{domains.map((d,j)=><label key={j}>{d[i]}<select value={a[j]} onChange={e=>pick(a.map((x,k)=>j===k?Number(e.target.value):x))}><option value="-1">—</option>{options.map((o,k)=><option key={k} value={k}>{k>2?levels[1][i]+' / ':''}{o[i]}</option>)}</select></label>)}<button className="cta" disabled={a.includes(-1)} onClick={()=>send({op,id,answers:a})}>{t('Submit once','إرسال لمرة واحدة')}</button></>}
 
  {!teacher&&v.permissions?.activities&&<article><h2>{t('Guided activities','أنشطة بإشراف ولي الأمر')}</h2>
- {s.child?s.child.answers.map((x,j)=><p key={j}>{tasks[j][i]} — {choices[j][x]?.[i]||t('Skipped','تخطّي')}</p>):!parent?t('Pending','بانتظار المشاركة'):!play?<button onClick={()=>start(true)}>{t('Child agrees to start','وافق الطفل على البدء')}</button>:<>
- {!paused&&(n===3?<button className="cta" onClick={()=>send({op:'child',id,answers:c,assent:true})}>{t('Share choices','مشاركة الاختيارات')}</button>:<><h2>{prompts[n][i]}</h2>{n===1&&<h2 dir="ltr">● ■ ● ■ ● ?</h2>}{choices[n].map((o,j)=><button key={j} onClick={()=>choose([...c,j])}>{icons[n][j]} {o[i]}</button>)}<button onClick={()=>choose([...c,3])}>{t('Skip','تخطّي')}</button></>)}
- <button onClick={()=>pause(!paused)}>{paused?t('Resume','متابعة'):t('Pause','استراحة')}</button><button onClick={()=>{choose([]);start(false);pause(false)}}>{t('Stop and discard','توقف وإلغاء')}</button></>}
+ {s.child?<>{s.child.answers.map((x,j)=><p key={j}>{tasks[j][i]} — {choices[j][x]?.[i]||t('Skipped','تخطّي')} {s.child.context&&x!==3&&<small> ({s.child.context.seconds[j]} {t('s','ث')})</small>}</p>)}
+ {s.child.context&&<p>{t('Attention observed by guardian','ملاحظة ولي الأمر حول الانتباه')} · {attention[s.child.context.focus][i]} · {s.child.context.simple?t('Short pattern','نمط قصير'):t('Extended pattern','نمط ممتد')}</p>}</>:!parent?t('Pending','بانتظار المشاركة'):<Activities i={i} age={v.age||8} submit={(answers,context)=>send({id,op:'child',assent:true,answers,context})}/>}
  </article>}</>}
  {!teacher&&v.state!=='closed'&&<footer>{closing?<><button onClick={()=>send({id,op:'close'})}>{t('Confirm closure','تأكيد الإغلاق')}</button><button onClick={()=>close(false)}>{t('Cancel','إلغاء')}</button></>:<button onClick={()=>close(true)}>{parent?v.state==='pending'?t('Decline','رفض'):t('Withdraw','سحب الموافقة'):t('Close','إغلاق')}</button>}</footer>}
  </section>
 }
+type Context={seconds:number[],simple:boolean,focus:number}
+const attention:Pair[]=[['Not recorded','لم يُسجّل'],['Stayed with activity','استمر في النشاط'],['Returned after a break','عاد بعد استراحة'],['Asked for help','طلب المساعدة']]
+function Activities({age,i,submit}:{age:number,i:number,submit:(a:number[],context:Context)=>void}){
+ const t=(e:string,a:string)=>i?a:e
+ const [play,start]=useState(false),[paused,pause]=useState(false),[quiet,mute]=useState(false),[simple,simplify]=useState(age<9)
+ const [a,set]=useState<number[]>([]),[focus,observe]=useState(0),[notice,notify]=useState(false)
+ const times=useRef<number[]>([]),elapsed=useRef(0),since=useRef(0)
+ const n=a.length,active=play&&!paused&&n<3
+ const pattern=simple?'● ■ ● ?':'● ■ ▲ ● ■ ?'
+ const prompt=n===0&&age>=12?t('What break would you choose after class?','أي استراحة تختار بعد الحصة؟'):prompts[n]?.[i]
+ useEffect(()=>{
+ if(!active)return
+ since.current=performance.now()
+ return ()=>{window.speechSynthesis?.cancel()}
+ },[n,active,i,simple])
+ function toggle(){
+ if(!paused)elapsed.current+=performance.now()-since.current
+ pause(!paused)
+ }
+ useEffect(()=>{
+ function hidden(){if(document.hidden&&active)toggle()}
+ document.addEventListener('visibilitychange',hidden)
+ return ()=>document.removeEventListener('visibilitychange',hidden)
+ },[active])
+ function answer(x:number){
+ times.current.push(Math.min(3600,Math.round((elapsed.current+performance.now()-since.current)/1000)))
+ elapsed.current=0
+ if(n===0&&x===3)simplify(true)
+ notify(false)
+ set([...a,x])
+ }
+ function speak(){
+ const api=window.speechSynthesis,voice=api?.getVoices().find(v=>v.localService&&v.lang.toLowerCase().startsWith(i?'ar':'en'))
+ if(!voice){notify(true);return}
+ api.cancel()
+ const words=[prompt,n===1?(simple?[0,1,0]:[0,1,2,0,1]).map(x=>choices[1][x][i]).join(', '):'',...choices[n].map(o=>o[i])]
+ const speech=new SpeechSynthesisUtterance(words.join('. '))
+ speech.voice=voice;speech.lang=voice.lang;speech.rate=.85;speech.onerror=e=>{if(!['interrupted','canceled'].includes(e.error))notify(true)}
+ notify(false);api.speak(speech)
+ }
+ return <div className={quiet?'calm activity':'activity'}>
+ {!play?<><p>{t('Share choices, active seconds per task and an optional observation. No score. Stop anytime.','ستتم مشاركة الاختيارات ومدة التفاعل بالثواني وملاحظة اختيارية. لا توجد درجات. يمكن التوقف متى شئت.')}</p>
+ <button className="cta" onClick={()=>start(true)}>{t('Child agrees to start','وافق الطفل على البدء')}</button></>:<>
+ {active&&<><small>{n+1} / 3</small><h2 aria-live="polite">{prompt}</h2>
+ {n===1&&<><h2 dir="ltr">{pattern}</h2>{!simple&&<button onClick={()=>{elapsed.current+=performance.now()-since.current;simplify(true)}}>{t('Simpler pattern','نمط أبسط')}</button>}</>}
+ <div className="pictures">{choices[n].map((o,j)=><button key={n+'-'+j} onClick={()=>answer(j)}><span aria-hidden>{icons[n][j]}</span>{o[i]}</button>)}</div>
+ <button onClick={()=>answer(3)}>{t('Skip','تخطّي')}</button>
+ {!quiet&&<button onClick={speak}>{t('Read aloud','استمع للتعليمات')}</button>}
+ {notice&&<p role="status">{t('No local voice available. Please read the prompt together.','الصوت المحلي غير متاح. يرجى قراءة السؤال معًا.')}</p>}
+ <button onClick={toggle}>{t('Pause','استراحة')}</button></>}
+ {paused&&<button onClick={toggle}>{t('Resume','متابعة')}</button>}
+ {n===3&&<><label>{t('Guardian observation','ملاحظة ولي الأمر')}<select value={focus} onChange={e=>observe(Number(e.target.value))}>{attention.map((x,j)=><option key={j} value={j}>{x[i]}</option>)}</select></label>
+ {a.map((x,j)=><p key={j}>{tasks[j][i]} · {choices[j][x]?.[i]||t('Skipped','تخطّي')}</p>)}
+ <button className="cta" onClick={()=>submit(a,{seconds:times.current,focus,simple})}>{t('Share choices','مشاركة الاختيارات')}</button></>}
+ <button onClick={()=>{set([]);times.current=[];elapsed.current=0;start(false);pause(false);observe(0);simplify(age<9);notify(false)}}>{t('Stop and discard','توقف وإلغاء')}</button></>}
+ <button aria-pressed={quiet} onClick={()=>{window.speechSynthesis?.cancel();mute(!quiet)}}>{t('Quiet mode','وضع هادئ')}</button>
+ </div>
+}
 const css=`
+.pilot .pictures{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin-block:12px}.pilot .pictures button{padding:9px 2px;font-size:16px}.pilot .pictures span{display:block;font-size:34px}.pilot .calm{background:#f4f5f6;padding:12px;filter:grayscale(1)}.pilot .activity button{min-height:44px}
 .pilot{background:#eff5f8;color:#123148;min-height:100vh;padding:16px;font:15px/1.65 "DIN Next LT Arabic",Arial,sans-serif}
 .pilot .wrap{max-width:900px;margin:auto}.pilot header,.pilot label{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .pilot header{justify-content:space-between}.pilot strong{margin-inline-end:auto}.pilot .wrap>header{background:#102d43;color:white;border-radius:14px;padding:10px 16px}
