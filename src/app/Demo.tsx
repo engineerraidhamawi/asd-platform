@@ -41,7 +41,7 @@ export default function Demo({tour=false}:{tour?:boolean}={}){
  if(old&&!tour)return <><button onClick={()=>legacy(false)} style={{padding:16}}>{t('Return to school preview','العودة إلى تجربة المدرسة')}</button><Legacy/></>
  return <main className="sc" dir={en?'ltr':'rtl'} lang={en?'en':'ar'}>
  <style>{css}</style>
- <header><div className="frame line"><strong><bdi>ASD</bdi>　/　{t('School & family','المدرسة والأسرة')}</strong><div className="line"><button onClick={()=>language(!en)}>{en?'العربية':'English'}</button>{!child&&<button onClick={()=>reset()}>{t('Clear demo','مسح التجربة')}</button>}</div></div></header>
+ <header><div className="frame line"><strong><img className="tayfa-head" alt="طيفا TAYFA" src="/tayfa-reverse.svg" width="96"/> {t('School & family','المدرسة والأسرة')}</strong><div className="line"><button onClick={()=>language(!en)}>{en?'العربية':'English'}</button>{!child&&<button onClick={()=>reset()}>{t('Clear demo','مسح التجربة')}</button>}</div></div></header>
  <div className="frame">
  <div className="note">{t('Fictional case only · No data saved · Observation, not diagnosis','حالة افتراضية فقط · لا تُحفظ البيانات · للملاحظة دون تشخيص')}</div>
  {!child&&<nav>{tabs.map((v,i)=><button key={i} aria-pressed={page===i} onClick={()=>move(i)}>{v}</button>)}</nav>}
@@ -50,7 +50,7 @@ export default function Demo({tour=false}:{tour?:boolean}={}){
  <button className="primary" onClick={()=>move(1)}>{t('Start with family','ابدأ مع الأسرة')}</button> <button onClick={()=>reset(true)}>{t('Load example comparison','تحميل مثال للمقارنة')}</button></div>
  <aside><b>{t('Noor (8 years)','نور (٨ سنوات)')}</b><p>{t('Enjoys drawing and growing plants. Uses speech and picture cards.','تحب الرسم وزراعة النباتات. تتواصل بالكلام والبطاقات المصوّرة.')}</p><small>{t('FICTIONAL PROFILE','ملف افتراضي')}</small></aside></section>
  <div className="cards">{[home,school,play].map((a,i)=><button key={i} className="card" onClick={()=>move(i+1)}><small>0{i+1}</small><h2>{tabs[i+1]}</h2><p>{[t('Home routines','الروتين المنزلي'),t('Classroom activities','الأنشطة الصفية'),t('Three guided activities','ثلاثة أنشطة بإشراف بالغ')][i]}</p><progress value={count(a)} max={a.length}/><bdi>{count(a)} / {a.length}</bdi> {t('recorded','مسجّلة')}</button>)}</div>
- <div className="line">{tour?<a href="/" className="underline">{t("Return to ASD","العودة إلى المنصة")}</a>:<button onClick={()=>legacy(true)}>{t('Previous intake preview','تجربة الاستبيان السابقة')}</button>}<button className="primary" onClick={()=>move(4)}>{tabs[4]}</button></div></>}
+ <div className="line">{tour?<a href="/" className="underline">{t("Return to TAYFA","العودة إلى المنصة")}</a>:<button onClick={()=>legacy(true)}>{t('Previous intake preview','تجربة الاستبيان السابقة')}</button>}<button className="primary" onClick={()=>move(4)}>{tabs[4]}</button></div></>}
  {(page===1||page===2)&&<section><small>{t('NOOR  /  PAST TWO WEEKS','نور  /  الأسبوعان الماضيان')}</small><h1>{page===1?t('At home','في المنزل'):t('At school','في المدرسة')}</h1>
  <p>{t('Choose what you observed in this setting. For support, select what helped. Leave unknown items blank.','اختر ما لاحظته في هذه البيئة. عند الحاجة للدعم اختر ما ساعد. اترك ما لا تعرفه فارغاً.')}</p>
  {domains.map((d,i)=><div className="item" key={i}><div className="line"><b>{tr(d)}</b><div>{levels.map((l,k)=><button key={k} aria-pressed={current[i]===k||k===1&&current[i]>2} onClick={()=>{(page===1?H:S)(change(current,i,current[i]===k?-1:k));planSet(-1)}}>{tr(l)}</button>)}</div></div>
@@ -74,7 +74,7 @@ export default function Demo({tour=false}:{tour?:boolean}={}){
  <h2>{t('Activity choices','اختيارات الأنشطة')}</h2>
  {tasks.map((x,i)=><div key={i} className="line"><span>{tr(x)}</span><b>{play[i]<0?t('No entry','لم يُسجّل'):play[i]===3?t('Skipped','تم التخطي'):tr(choices[i][play[i]])}</b></div>)}
  <h2>{t('Next discussion · draft','النقاش القادم · مسودة')}</h2>
- {[t('Ask for another example','طلب مثال إضافي'),t('Discuss supports with family','مناقشة الدعم مع الأسرة'),t('Arrange clinician observation','ترتيب ملاحظة سريرية')].map((x,i)=><button key={i} aria-pressed={plan===i} onClick={()=>planSet(i)}>{x}</button>)}
+ {[t('Ask for another example','طلب مثال إضافي'),t('Discuss supports with family','مناقشة الدعم مع الأسرة'),t('Arrange specialist observation','ترتيب جلسة ملاحظة مع الأخصائي')].map((x,i)=><button key={i} aria-pressed={plan===i} onClick={()=>planSet(i)}>{x}</button>)}
  <p aria-live="polite">{[t('Which routine, setting and supports were present?','ما الروتين والبيئة ووسائل الدعم المتاحة؟'),t('Which supports would Noor like to try in both settings?','ما وسائل الدعم التي تفضل نور تجربتها في البيئتين؟'),t('Agree who will observe, in which setting and when to review.','حدّدوا من سيُجري الملاحظة وفي أي بيئة ومتى ستتم المراجعة.')][plan]}</p>
  </section>}
  </div></main>

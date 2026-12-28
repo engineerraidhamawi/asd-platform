@@ -244,3 +244,15 @@
   :is(.clinic,.general,.login-clinic):not(.roomy) :is([data-slot=input],select){font-size:16px;height:35px}
   :is(.clinic,.general):not(.roomy) main .c-scroll td{padding:4px 2px}
 }
+
+.clinic .c-menu{background:linear-gradient(165deg,#0c304c,#092338)}
+.clinic .c-menu button.active{background:#00786f;box-shadow:inset 0 -2px #29b9a8}
+.clinic .c-menu .c-brand img{height:auto;max-width:88%}
+.clinic.narrow .c-brand img{object-fit:cover;object-position:left;width:38px;height:33px}
+.clinic .c-tile:nth-child(3) span{background:#f1eafa;color:#75439f}
+.clinic .c-tile:nth-child(3) span svg{color:#75439f}
+.clinic .c-menu .c-settings svg,.clinic .c-menu button.active svg{color:#cbb0ec}
+.clinic .c-search:focus-within,.clinic button:focus-visible{outline-color:#8555b0}
+.clinic .c-title h1{border-inline-start:4px solid #8355af;padding-inline-start:9px}
+.clinic:not(.roomy){--sea:#00786f}
+html:not(.dark) .clinic{background:linear-gradient(120deg,#f6f5fb,#edf6f6);color:#0c304c}

@@ -11,7 +11,7 @@ export function ResultsView({demo=false,answers}:{demo?:boolean,answers?:Record<
   const summary = summarize(data)
   if (!summary) return <p>{lang==='ar'?'لا توجد إجابات مكتملة':'No complete responses'}</p>
   return <section dir={dir} className="mx-auto max-w-3xl space-y-5 rounded-2xl border p-6">
-    <h1 className="text-xl font-bold">{lang==='ar'?'ملخص الإجابات':'Response summary'} · 40/40</h1>
+    <img className="tayfa-badge" width="110" src="/tayfa-logo.svg" alt="طيفا TAYFA"/><h1 className="text-xl font-bold">{lang==='ar'?'ملخص الإجابات':'Response summary'} · 40/40</h1>
     <p>{lang==='ar'?'للمراجعة فقط. لا يُقدّم الاستبيان تشخيصاً أو درجة خطورة.':'For review only. No diagnosis or risk score is assigned.'}</p>
     <div className="rounded-xl bg-teal-50 p-3 text-sm text-teal-900">
       <strong>{lang==='ar'?'موجز للمراجعة':'Review brief'}</strong>

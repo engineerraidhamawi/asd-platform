@@ -24,8 +24,8 @@ try {
   const hash=await bcrypt.hash(password,10)
   const accounts={}
   for(const role of ['doctor','patient','monitor','admin','student']){
-    const email=role+'@example.invalid'
-    const user=await db.user.create({data:{name:role,role,email,password:hash}})
+    const email=(role==='doctor'?'sam':role)+'@example.invalid'
+    const user=await db.user.create({data:{name:role==='doctor'?'Sam':role,role,email,password:hash}})
     const r=await request('auth/login','',{email,password})
     const cookie=r.headers.get('set-cookie').split(';')[0]
     const me=(await (await request('auth/me',cookie)).json()).user

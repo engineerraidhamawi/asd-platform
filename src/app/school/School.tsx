@@ -13,7 +13,7 @@ const blank=()=>[-1,-1,-1,-1]
 type Role='doctor'|'teacher'|'patient'|'admin'|'schoolAdmin'
 type Round={site?:string,id:string,name?:string,age?:number,teacher?:string,expiresAt:string,state:string,submitted?:boolean,permissions?:{school:boolean,activities:boolean},responses?:Record<string,{answers:number[],at:string,context?:Context}>}
 type Data={sites?:{name:string,id:string,teachers:number,enrolled:number,active:number}[],role:Role,patients:{id:string,name:string,age:number,notes?:string}[],rounds:Round[]}
-const roles={schoolAdmin:['School manager','مدير المدرسة'],doctor:['Doctor','الطبيب'],patient:['Guardian','ولي الأمر'],teacher:['Teacher','المعلم'],admin:['Administrator','المسؤول']}
+const roles={schoolAdmin:['School manager','مدير المدرسة'],doctor:['Specialist','الأخصائي'],patient:['Guardian','ولي الأمر'],teacher:['Teacher','المعلم'],admin:['Administrator','المسؤول']}
 const sample=():Round=>({id:'NOOR-008',state:'pending',teacher:'Dana',expiresAt:new Date(Date.now()+2592000000).toISOString()})
 export default function School({demo}:{demo:boolean}){
  const [i,lang]=useState(1),[data,set]=useState<Data>(),[role,switchTo]=useState<Role>('patient'),[r,update]=useState(sample),[msg,say]=useState(''),[busy,wait]=useState(false)
@@ -44,7 +44,7 @@ export default function School({demo}:{demo:boolean}){
  }
  const rounds=demo?['admin','schoolAdmin'].includes(role)||role==='teacher'&&(!r.permissions?.school||r.state!=='active')?[]:[{...r,name:t('Nour','نور'),age:8,submitted:!!r.responses?.school}]:data?.rounds||[]
  return <main className="pilot" dir={i?'rtl':'ltr'} lang={i?'ar':'en'}><style>{css}</style><div className="wrap">
- <header><strong>ASD　 /　{t('School follow-up','المتابعة المدرسية')}</strong><button onClick={()=>lang(1-i)}>{i?'English':'العربية'}</button>{demo?<button onClick={()=>{update(sample());switchTo('patient');say('')}}>{t('Reset','إعادة ضبط')}</button>:<a href="/">{t('Dashboard','الرئيسية')}</a>}</header>
+ <header><strong><img className="tayfa-head" alt="طيفا TAYFA" src="/tayfa-reverse.svg" width="96"/> {t('School follow-up','المتابعة المدرسية')}</strong><button onClick={()=>lang(1-i)}>{i?'English':'العربية'}</button>{demo?<button onClick={()=>{update(sample());switchTo('patient');say('')}}>{t('Reset','إعادة ضبط')}</button>:<a href="/">{t('Dashboard','الرئيسية')}</a>}</header>
  {demo&&<><p>{t('Fictional example · Changes clear on refresh. Approve a scope, then switch roles.','مثال افتراضي يمحى عند تحديث الصفحة. اختر نطاق الموافقة ثم انتقل بين الأدوار.')}</p>
  <button className="cta" onClick={()=>{
  const entry=(days:number,answers:number[])=>({at:new Date(Date.now()-days*86400000).toISOString(),answers})
@@ -79,10 +79,10 @@ function Case({v,role,i,send,demo}:{demo:boolean,v:Round,role:Role,i:number,send
  <small>{t('Until','حتى')} {new Date(v.expiresAt).toLocaleString(i?'ar-EG':'en-GB')}</small></header>
  {!teacher&&<p>{t('Teacher','المعلم')} · {v.teacher} · {v.site||t('Garden School','مدرسة الحديقة')}</p>}
  {v.state==='pending'&&(parent?<form onSubmit={e=>{e.preventDefault();const f=new FormData(e.currentTarget);send({op:'consent',id,school:f.has('school'),activities:f.has('activities'),confirmed:true})}}>
- <p>{t('Your doctor can compare observations to plan support. The teacher sees only a reference and a blank form. You may withdraw anytime. Access ends but records are retained.','يقارن الطبيب الملاحظات لتخطيط الدعم. يرى المعلم رمزًا ونموذجًا فارغًا فقط. يمكنك سحب الموافقة في أي وقت. ينتهي الوصول وتبقى السجلات محفوظة.')}</p>
- <label><input type="checkbox" required/>{t('I am the guardian and agree to share home observations with the doctor','أنا ولي الأمر وأوافق على مشاركة ملاحظات المنزل مع الطبيب')}</label>
- <label><input type="checkbox" name="school"/>{t('Allow teacher observations for the doctor','السماح للمعلم بتقديم ملاحظات للطبيب')}</label>
- <label><input type="checkbox" name="activities"/>{t('Allow supervised activities and share choices with the doctor','السماح بأنشطة بإشرافي ومشاركة الاختيارات مع الطبيب')}</label>
+ <p>{t('Your specialist can compare observations to plan support. The teacher sees only a reference and a blank form. You may withdraw anytime. Access ends but records are retained.','يقارن الأخصائي الملاحظات لتخطيط الدعم. يرى المعلم رمزًا ونموذجًا فارغًا فقط. يمكنك سحب الموافقة في أي وقت. ينتهي الوصول وتبقى السجلات محفوظة.')}</p>
+ <label><input type="checkbox" required/>{t('I am the guardian and agree to share home observations with the specialist','أنا ولي الأمر وأوافق على مشاركة ملاحظات المنزل مع الأخصائي')}</label>
+ <label><input type="checkbox" name="school"/>{t('Allow teacher observations for the specialist','السماح للمعلم بتقديم ملاحظات للأخصائي')}</label>
+ <label><input type="checkbox" name="activities"/>{t('Allow supervised activities and share choices with the specialist','السماح بأنشطة بإشرافي ومشاركة الاختيارات مع الأخصائي')}</label>
  <button className="cta">{t('Confirm consent','تأكيد الموافقة')}</button></form>:<p>{t('Awaiting guardian','بانتظار ولي الأمر')}</p>)}
  {v.state==='closed'?<p>{t('Closed','مغلق')}</p>:v.state==='active'&&<>
  {role==='doctor'&&<><h2>{t('Observations by setting','الملاحظات حسب البيئة')}</h2><table><thead><tr>{[t('Skill','المهارة'),t('Home','المنزل'),t('School','المدرسة'),t('Clinic','العيادة')].map(x=><th key={x}>{x}</th>)}</tr></thead><tbody>{domains.map((d,j)=><tr key={j}><th>{d[i]}</th>{['home','school','clinic'].map(k=><td key={k}>{k==='school'&&!v.permissions?.school?t('No consent','دون موافقة'):k==='clinic'&&visits.length?options[visits[visits.length-1].answers[j]][i]:s[k]?options[s[k].answers[j]][i]:t('Pending','بانتظار الرد')}</td>)}</tr>)}</tbody></table><Progress v={v} visits={visits} i={i} demo={demo}/></>}
@@ -216,11 +216,12 @@ function Progress({v,visits,i,demo}:{v:Round,visits:Visit[],i:number,demo:boolea
  frame.style.cssText='position:fixed;left:-10000px;width:800px;height:1050px;border:0'
  document.body.appendChild(frame)
  const doc=frame.contentDocument!,win=frame.contentWindow!
- doc.title='ASD – '+v.id.slice(0,8)
+ doc.title='TAYFA – '+v.id.slice(0,8)
  const style=doc.createElement('style');style.textContent=reportCss;doc.head.appendChild(style)
  for(const el of Array.from(root.current.children))doc.body.appendChild(el.cloneNode(true))
  win.onafterprint=()=>frame.remove()
  setTimeout(()=>frame.remove(),120000)
+ await Promise.all(Array.from(doc.images).map(img=>img.decode().catch(()=>{})))
  await doc.fonts.ready
  win.focus();win.print()
  }catch{warn(true)}
@@ -238,7 +239,7 @@ function Progress({v,visits,i,demo}:{v:Round,visits:Visit[],i:number,demo:boolea
  const tr=(e:string,a:string)=>l?a:e
  const headings=[tr('Home','المنزل'),tr('School','المدرسة'),tr('Latest clinic visit','أحدث زيارة للعيادة')]
  return <div key={l} className="sheet" lang={l?'ar':'en'} dir={l?'rtl':'ltr'}>
- <div className="band"><b>ASD　/　{demo?tr('FICTIONAL EXAMPLE','مثال افتراضي'):tr('Confidential · Clinician review','سري · لمراجعة الطبيب')}</b>
+ <div className="band"><img width="106" style={{display:"block",marginBottom:8}} src="/tayfa-logo.svg" alt="طيفا TAYFA"/><b>{demo?tr('FICTIONAL EXAMPLE','مثال افتراضي'):tr('Confidential · Specialist review','سري · لمراجعة الأخصائي')}</b>
  <h1>{tr('Developmental observation report','تقرير متابعة تطور المهارات')}</h1>
  <b>{demo?tr('Nour','نور'):v.name} ({v.age})</b>　<bdi>#{v.id.slice(0,8)}</bdi>　{v.site||tr('Garden School','مدرسة الحديقة')}<br/>
  {tr('Prepared','تاريخ الإعداد')} {new Date().toLocaleDateString(l?'ar-EG':'en-GB')} · {tr('Clinic visits','زيارات العيادة')} {visits.length}</div>

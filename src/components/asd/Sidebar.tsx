@@ -33,12 +33,7 @@ export function Sidebar({ collapsed, onToggle }: { collapsed: boolean; onToggle:
   return (
     <aside className={`${collapsed ? "w-16" : "w-56"} bg-white border-${dir === "rtl" ? "l" : "r"} border-gray-200 flex flex-col transition-all duration-200 flex-shrink-0 hidden md:flex`} dir={dir}>
       <div className="h-14 flex items-center gap-2 px-3 border-b border-gray-100">
-        <div className="w-8 h-8 rounded-lg bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center flex-shrink-0">
-          <Brain className="w-4 h-4 text-white" />
-        </div>
-        {!collapsed && (
-          <span className="text-xs font-bold text-gray-900 truncate">{t("platformTitle")}</span>
-        )}
+        <img className="tayfa-badge" src={collapsed?'/tayfa-symbol.svg':'/tayfa-logo.svg'} width={collapsed?32:108} alt="طيفا TAYFA"/>
       </div>
       <nav className="flex-1 py-3 px-2 space-y-1 overflow-y-auto">
         {items.map(item => {

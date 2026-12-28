@@ -82,7 +82,7 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
   const empty=<p className="care-empty">{t('لا توجد بيانات مسجلة','No entries yet')}</p>
   const title=(text:string,action?:ReactNode)=><div className="care-line"><h2>{text}</h2>{action}</div>
   const rows=(entries:Entry[])=>entries.length?entries.map(e=><article key={e.id}>
-    <small>{names[e.kind]}{e.level&&names[e.level]?' · '+names[e.level]:''} · {format(e.day||e.createdAt)} · {e.source==='doctor'?t('الطبيب','Clinician'):t('الأسرة','Family')}{e.category?' · '+names[e.category]:''}</small>
+    <small>{names[e.kind]}{e.level&&names[e.level]?' · '+names[e.level]:''} · {format(e.day||e.createdAt)} · {e.source==='doctor'?t('الأخصائي','Specialist'):t('الأسرة','Family')}{e.category?' · '+names[e.category]:''}</small>
     <p>{e.body}</p>
   </article>):empty
   const plan=<section>{title(t('الأهداف الحالية','Current goals'),doctor&&tab!=='report'&&add('goal'))}
@@ -150,7 +150,7 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
     {failed&&<p role="alert">{t('تعذر الحفظ. راجع البيانات وحاول مجدداً.','Save failed. Check the details and retry.')}</p>}
     {kind&&<form key={kind+category+(target?.id||'')} onSubmit={save} className="care-form">
       <h2>{actionLabel}</h2>
-      <small>{kind==='note'?t('للطبيب المعالج فقط','Visible to the assigned doctor only'):t('تظهر للأسرة والطبيب المرتبطين بالملف','Shared with the linked family and doctor')}</small>
+      <small>{kind==='note'?t('للأخصائي المعالج فقط','Visible to the assigned specialist only'):t('تظهر للأسرة والأخصائي المرتبطين بالملف','Shared with the linked family and specialist')}</small>
       <div className="care-fields">
         {['skill','observation'].includes(kind)&&<label>{t('المجال','Domain')}<select name="category" defaultValue={category||undefined}>{(kind==='skill'?domains:['communication','sleep','play','other']).map(k=><option value={k} key={k}>{names[k]}</option>)}</select></label>}
         {['goal','skill'].includes(kind)&&<label>{t('الحالة','Status')}<select name="level" required defaultValue={target?.level||''}><option value="" disabled>—</option>{(kind==='skill'?options:['planned','practice','achieved']).map(k=><option key={k} value={k}>{names[k]}</option>)}</select></label>}
@@ -162,7 +162,7 @@ export function CareWorkspace({child,children,start,busy}:{child:Child,children:
       <div className="care-actions"><button disabled={saving} className="care-solid">{kind==='message'?t('إرسال','Send'):t('حفظ','Save')}</button><button disabled={saving} type="button" onClick={()=>open('')}>{names.cancel}</button></div>
     </form>}
     {status==='ready'&&<>
-      {!connected&&<small className="care-tools">{t('لم يكتمل الربط بين الطبيب والأسرة. يتم الربط من إدارة المستخدمين.','Doctor and family link pending. An administrator can link accounts in User Management.')}</small>}
+      {!connected&&<small className="care-tools">{t('لم يكتمل الربط بين الأخصائي والأسرة.','The specialist and family accounts have not yet been linked.')}</small>}
       {tab==='overview'&&<div className="care-grid"><div>
         {doctor?<><section>{title(t('ملخص الزيارة','Visit summary'),add('strength'))}
           <article><strong><Star/> {names.strength}</strong><p>{all('strength')[0]?.body||'—'}</p></article>

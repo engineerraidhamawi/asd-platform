@@ -43,7 +43,7 @@ export function ClinicalShell({children,logout}:{children:ReactNode,logout:()=>v
   const home=view==='dashboard'
   const mode=home?'queue':view==='clinical-history'?'history':view==='clinical-reports'?'reports':view==='clinical-queue'?'open':''
   const nav:[ViewType,typeof Brain,string][]=[
-    ['dashboard',LayoutDashboard,tr('لوحة الطبيب','Clinical dashboard')],
+    ['dashboard',LayoutDashboard,tr('لوحة الأخصائي','Specialist dashboard')],
     ['patients',Users,tr('المرضى','Patients')],
     ['clinical-queue',ClipboardList,tr('التقييمات','Assessments')],
     ['clinical-reports',FileText,tr('التقارير','Reports')],
@@ -110,7 +110,7 @@ export function ClinicalShell({children,logout}:{children:ReactNode,logout:()=>v
   return <div className={"clinic "+(comfortable?"roomy ":"")+(collapsed?"narrow":"")} dir={dir} onKeyDown={e=>{if(e.key==='Escape'){setQuery('');setMenu(false)}}}>
     {menu&&<button className="c-shade" aria-label="Close" onClick={()=>setMenu(false)}/>}
     <aside className={menu?'c-menu visible':'c-menu'}>
-      <div className="c-brand"><Brain size={58} strokeWidth={1.6}/><strong>ASD</strong><span>{tr('منصة التنميط الرقمي','Digital Phenotyping')}</span></div>
+      <div className="c-brand"><img width="138" height="47" src="/tayfa-reverse.svg" alt="طيفا TAYFA"/></div>
       {nav.map(([key,Icon,label])=><button data-nav={key} key={key} title={label} aria-label={label} className={view===key||(key==='patients'&&['choose-patient','register-patient','patient-detail'].includes(view))?'active':''} onClick={()=>go(key)}><Icon/>{label}</button>)}
       <button aria-label={settings} title={settings} className="c-settings" onClick={()=>go('profile')}><Settings/>{settings}</button>
     </aside>

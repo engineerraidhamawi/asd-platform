@@ -7,18 +7,19 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Brain, LogIn, HeartPulse, Puzzle, Moon, Sun } from 'lucide-react';
+import { LogIn, Moon, Sun } from 'lucide-react';
 import { useNotifStore } from '@/store/useNotifStore';
 
-export function LoginView() {
+export function LoginView({preview=false}:{preview?:boolean}={}) {
   const { navigate, setUser, darkMode, toggleDarkMode } = useAppStore();
-  const { lang, t, dir } = useLanguage();
+  const { lang, t, dir, toggleLang } = useLanguage();
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
+    if(preview)return;
     setError('');
 
     if (!email.trim()) {
@@ -58,21 +59,7 @@ export function LoginView() {
 
   return (
     <div className='login-clinic min-h-screen flex items-center justify-center p-4 relative overflow-hidden bg-[#F0F7FF] dark:bg-slate-950' dir={dir}>
-      {/* Background decorative elements */}
-      <div className='absolute inset-0 overflow-hidden pointer-events-none'>
-        <div className='absolute -top-40 -right-40 w-96 h-96 rounded-full bg-gradient-to-br from-sky-200/20 to-cyan-200/20 blur-3xl' />
-        <div className='absolute -bottom-40 -left-40 w-96 h-96 rounded-full bg-gradient-to-br from-violet-200/15 to-indigo-200/15 blur-3xl' />
-        <div className='absolute top-1/4 left-1/4 w-64 h-64 rounded-full bg-gradient-to-br from-teal-200/10 to-sky-200/10 blur-3xl' />
-      </div>
-
-      {/* Puzzle piece decorative pattern - subtle autism awareness */}
-      <div className='absolute top-8 left-8 opacity-[0.04] text-sky-900'>
-        <Puzzle className='w-32 h-32' />
-      </div>
-      <div className='absolute bottom-12 right-12 opacity-[0.03] text-violet-900'>
-        <HeartPulse className='w-24 h-24' />
-      </div>
-
+      <button type="button" onClick={toggleLang} className="tayfa-lang">{lang==='ar'?'English':'العربية'}</button>
       {/* Dark mode toggle */}
       <button
         onClick={toggleDarkMode}
@@ -82,33 +69,25 @@ export function LoginView() {
         {darkMode ? <Sun className='w-[18px] h-[18px]' /> : <Moon className='w-[18px] h-[18px]' />}
       </button>
 
-      <div className='w-full max-w-sm space-y-4 relative z-10'>
-        {/* Logo */}
-        <div className='text-center space-y-4'>
-          <div className='relative inline-block'>
-            <div className='w-[54px] h-[54px] rounded-2xl bg-gradient-to-br from-teal-600 via-teal-700 to-teal-800 flex items-center justify-center mx-auto shadow-2xl shadow-sky-500/25 rotate-3 hover:rotate-0 transition-transform duration-500'>
-              <Brain className='w-9 h-9 text-white' />
-            </div>
-            <div className='absolute -inset-4 rounded-3xl bg-gradient-to-br from-sky-300/20 to-teal-300/20 blur-2xl -z-10' />
-          </div>
-          <div>
-            <h1 className='text-xl font-bold text-slate-800 tracking-tight'>{t('welcomeBack')}</h1>
-            <p className='text-sm text-slate-500 mt-1.5'>{t('loginDesc')}</p>
-          </div>
+      <div className="tayfa-access">
+        <div className="tayfa-identity">
+          <img src="/tayfa-logo.svg" alt="طيفا TAYFA" width="270" height="92"/>
+          <p>{lang==='ar'?'التقييم النمائي والكشف المبكر':'Developmental assessment and early screening'}</p>
+          <div className="tayfa-promise">{lang==='ar'?'نفهم الاختلاف… ونُمكّن الإمكانات':'Understanding differences. Empowering potential.'}</div>
         </div>
-
-        {/* Login Card */}
-        <Card className='glass-card rounded-2xl shadow-xl shadow-slate-200/50 border-0'>
-          <CardContent className='p-7'>
+        <Card className="tayfa-form">
+          <CardContent>
+            <h1>{t('welcomeBack')}</h1>
+            <p>{preview?(lang==='ar'?'معاينة التصميم · تسجيل الدخول معطّل':'Design preview · Sign-in disabled'):t('loginDesc')}</p>
             <form onSubmit={handleLogin} className='space-y-5'>
               <div className='space-y-2'>
                 <Label htmlFor='login-email' className='text-slate-600 text-sm font-medium'>{t('email')}</Label>
                 <Input
                   id='login-email'
-                  type='email'
+                  type='email' disabled={preview}
                   value={email}
                   onChange={(e) => setEmail(e.target.value)}
-                  placeholder='doctor@example.com'
+                  placeholder='specialist@example.com'
                   className='h-12 rounded-xl border-slate-200 bg-white/70 focus:ring-sky-400/50 focus:border-sky-400 text-sm'
                   dir='ltr'
                 />
@@ -117,7 +96,7 @@ export function LoginView() {
               <div className='space-y-2'>
                 <Label htmlFor='login-password' className='text-slate-600 text-sm font-medium'>{t('password')}</Label>
                 <Input
-                  id='login-password'
+                  id='login-password' disabled={preview}
                   type='password'
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
@@ -136,7 +115,7 @@ export function LoginView() {
 
               <Button
                 type='submit'
-                disabled={loading}
+                disabled={loading||preview}
                 className='w-full h-10 bg-teal-700 hover:bg-teal-800 shadow-lg shadow-sky-500/25 rounded-xl text-sm font-medium transition-all'
               >
                 {loading ? (
@@ -147,7 +126,7 @@ export function LoginView() {
                 {t('loginButton')}
               </Button>
             </form>
-            <a className="block text-center text-sm font-semibold mt-4 text-teal-800 underline" href="/school-demo" target="_blank" rel="noopener noreferrer">{lang==='ar'?'تجربة المدرسة والأسرة · حالة افتراضية':'School & family tour · Fictional case'} ↗</a>
+            <a className="block text-center text-sm font-semibold mt-4 text-teal-800 underline" href="/school-demo/activities" target="_blank" rel="noopener noreferrer">{lang==='ar'?'تجربة المدرسة والأسرة · حالة افتراضية':'School & family tour · Fictional case'} ↗</a>
           </CardContent>
         </Card>
 
