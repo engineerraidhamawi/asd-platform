@@ -15,7 +15,7 @@ export async function POST(request: NextRequest) {
     }
 
     const user = await db.user.findUnique({ where: { email } });
-    if (!user) {
+    if (!user || user.role.startsWith('suspended:')) {
       logAction('LOGIN_FAILED', email, 'User not found');
       return NextResponse.json({ error: 'Invalid email or password' }, { status: 401 });
     }
