@@ -26,7 +26,7 @@ import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 
-export default function PlatformPage() {
+export default function PlatformPage({school=false}:{school?:boolean}) {
   const { privacy,comfortable,currentView, patientName, navigate, user, setUser, darkMode, toggleDarkMode } = useAppStore();
   const { lang, t, dir, toggleLang } = useLanguage();
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
@@ -76,6 +76,8 @@ export default function PlatformPage() {
   if (isAuthView) {
     return <LoginView />;
   }
+  const schoolLink=school&&['admin','doctor','patient','teacher','schoolAdmin'].includes(user?.role||'')?<a className="inline-block rounded-lg bg-teal-800 text-white px-3 py-1 text-sm" href="/school">{lang==='ar'?'متابعة المدرسة':'School follow-up'}</a>:null
+  if(['teacher','schoolAdmin'].includes(String(user?.role)))return <main className="p-6 flex gap-4">{schoolLink}<button onClick={handleLogout}>{lang==='ar'?'خروج':'Sign out'}</button></main>
 
   const isAssessmentFlow = ["consent", "assess-facial", "assess-questionnaire", "analyzing", "results"].includes(currentView);
 
@@ -104,7 +106,7 @@ export default function PlatformPage() {
   };
 
   if (user?.role==='doctor' && !isAssessmentFlow) {
-    return <ClinicalShell logout={handleLogout}>
+    return <ClinicalShell logout={handleLogout}>{schoolLink}
       {currentView==='register-patient'||currentView==='choose-patient'?<PatientListView key={currentView}/>:renderMainView()}
     </ClinicalShell>
   }
@@ -168,7 +170,7 @@ export default function PlatformPage() {
         {!isAssessmentFlow && (
           <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
         )}
-        <main data-view={currentView} className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6">
+        <main data-view={currentView} className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6">{schoolLink}
           {renderMainView()}
         </main>
       </div>

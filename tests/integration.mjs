@@ -137,6 +137,87 @@ try {
   await request('patients?id='+record.id,doctor.cookie,undefined,'DELETE',403)
   await request('patients?id='+record.id,admin.cookie,undefined,'DELETE',409)
   console.log('Care permissions and shared record passed')
+  if(process.env.SCHOOL_PILOT==='1'){
+    const email='school@example.com'
+    const read=async c=>(await (await request('school',c)).json()).rounds
+    const post=(c,b,status=200)=>request('school',c,b,'POST',status)
+    const manager=async name=>{
+      const login=name+'@example.invalid'
+      await post(admin.cookie,{op:'site',name,email:login,password,site:name},201)
+      return (await request('auth/login','',{email:login,password})).headers.get('set-cookie').split(';')[0]
+    }
+    const a=await manager('alfa'),b=await manager('beta')
+    const roster=async c=>(await (await request('school',c)).json()).sites
+    assert.equal((await roster(a)).length,1)
+    const site=(await roster(a))[0].id
+    const enrollment={op:'enroll',id:record.id,site,verified:true}
+    await post(a,enrollment,403)
+    await post(admin.cookie,{...enrollment,verified:false},400)
+    await post(admin.cookie,enrollment,201)
+    await post(admin.cookie,{...enrollment,site:(await roster(b))[0].id},409)
+    assert.equal((await roster(b))[0].enrolled,0)
+    await request('patients',a,undefined,'GET',403)
+    await post(a,{op:'teacher',name:'Dana',email,password},201)
+    await post(b,{op:'teacher',name:'Other',email:'other@example.com',password},201)
+    await post(doctor.cookie,{op:'assign',id:record.id,email:'other@example.com'},404)
+    const tk=(await request('auth/login','',{email,password})).headers.get('set-cookie').split(';')[0]
+    for(const c of [monitor.cookie,student.cookie])await request('school',c,undefined,'GET',403)
+    await request('patients',tk,undefined,'GET',403)
+    const assign={op:'assign',id:record.id,email}
+    await post(patient.cookie,assign,403)
+    await post(doctor.cookie,assign,201)
+    await post(doctor.cookie,assign,409)
+    const [{id}]=await read(patient.cookie)
+    assert.equal((await read(tk)).length,0)
+    const answers=[1,0,2,4]
+    await post(tk,{op:'school',id,answers},404)
+    await post(patient.cookie,{op:'consent',id,confirmed:true,activities:true,school:true})
+    assert.deepEqual(Object.keys((await read(tk))[0]).sort(),['expiresAt','id','state','submitted'])
+    await post(tk,{op:'school',id,answers})
+    await post(tk,{op:'school',id,answers},409)
+    await post(patient.cookie,{op:'clinic',id,answers},403)
+    await post(patient.cookie,{op:'home',id,answers})
+    await post(patient.cookie,{op:'child',id,answers:[0,2,3]},403)
+    await post(patient.cookie,{op:'child',id,answers:[0,2,3],assent:true},400)
+    await post(patient.cookie,{op:'child',id,answers:[0,2,3],assent:true,context:{seconds:[1,2,0],simple:true,focus:0}})
+    assert.deepEqual((await read(doctor.cookie))[0].responses.child.context.seconds,[1,2,0])
+    await post(doctor.cookie,{op:'clinic',id,answers})
+    assert.equal((await read(patient.cookie))[0].responses.school,undefined)
+    assert.equal(Object.keys((await read(doctor.cookie))[0].responses).length,4)
+    await post(patient.cookie,{op:'clinic1',id,answers},403)
+    await post(doctor.cookie,{op:'clinic2',id,answers},409)
+    await post(doctor.cookie,{op:'clinic1',id,answers:[0,1,3,2]})
+    await post(doctor.cookie,{op:'clinic1',id,answers},409)
+    const history=(await read(doctor.cookie))[0].responses
+    assert.deepEqual(history.clinic.answers,answers)
+    assert.deepEqual(history.clinic1.answers,[0,1,3,2])
+    assert.equal((await read(patient.cookie))[0].responses.clinic1,undefined)
+    console.log('Clinical follow-up history and access passed')
+    assert.equal((await roster(a))[0].active,1)
+    assert.equal((await roster(b))[0].active,0)
+    const [backup]=await db.$queryRaw`SELECT responses FROM "SchoolRound" WHERE id=${id}`
+    assert.equal(typeof backup.responses.school,'string')
+    assert.ok(!JSON.stringify(backup).includes('answers'))
+    const archive=JSON.stringify(backup.responses)
+    await db.$transaction(async tx=>{
+      await tx.$executeRaw`UPDATE "SchoolRound" SET responses='{}'::jsonb WHERE id=${id}`
+      await tx.$executeRaw`UPDATE "SchoolRound" SET responses=${archive}::jsonb WHERE id=${id}`
+    })
+    assert.deepEqual((await read(doctor.cookie))[0].responses.school.answers,answers)
+    console.log('School isolation and encrypted response round trip passed')
+    await post(patient.cookie,{op:'close',id})
+    assert.equal((await roster(a))[0].active,0)
+    assert.equal((await read(tk)).length,0)
+    await post(tk,{op:'school',id,answers},404)
+    await post(doctor.cookie,assign,201)
+    const next=(await read(patient.cookie))[0].id
+    await post(patient.cookie,{op:'consent',id:next,confirmed:true,activities:false,school:false})
+    assert.equal((await read(tk)).length,0)
+    await post(patient.cookie,{op:'child',id:next,answers:[0,1,2],assent:true},403)
+    await db.$executeRaw`UPDATE "SchoolRound" SET "expiresAt"=CURRENT_TIMESTAMP WHERE id=${next}`
+    await post(patient.cookie,{op:'home',id:next,answers},404)
+    console.log('School scope, consent, comparison, withdrawal and expiry passed')
+  }
   if(process.env.INTAKE_DEV)await (await import('./layout.mjs')).verifyLayout(origin,accounts)
   await request('auth/logout',patient.cookie,{})
   await request('auth/me',patient.cookie,undefined,'GET',401)
