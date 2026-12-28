@@ -184,6 +184,15 @@ try {
     await post(doctor.cookie,{op:'clinic',id,answers})
     assert.equal((await read(patient.cookie))[0].responses.school,undefined)
     assert.equal(Object.keys((await read(doctor.cookie))[0].responses).length,4)
+    await post(patient.cookie,{op:'clinic1',id,answers},403)
+    await post(doctor.cookie,{op:'clinic2',id,answers},409)
+    await post(doctor.cookie,{op:'clinic1',id,answers:[0,1,3,2]})
+    await post(doctor.cookie,{op:'clinic1',id,answers},409)
+    const history=(await read(doctor.cookie))[0].responses
+    assert.deepEqual(history.clinic.answers,answers)
+    assert.deepEqual(history.clinic1.answers,[0,1,3,2])
+    assert.equal((await read(patient.cookie))[0].responses.clinic1,undefined)
+    console.log('Clinical follow-up history and access passed')
     assert.equal((await roster(a))[0].active,1)
     assert.equal((await roster(b))[0].active,0)
     const [backup]=await db.$queryRaw`SELECT responses FROM "SchoolRound" WHERE id=${id}`

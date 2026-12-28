@@ -130,8 +130,10 @@ export async function POST(req:NextRequest){
  await tx.$executeRaw`UPDATE "SchoolRound" SET state='closed',"closedAt"=CURRENT_TIMESTAMP WHERE id=${id}`
  }else{
  const {answers}=b
- const permitted=(op==='home'&&role==='patient')||(op==='school'&&role==='teacher'&&r.permissions?.school)||(op==='child'&&role==='patient'&&r.permissions?.activities&&b.assent===true)||(op==='clinic'&&role==='doctor')
+ const follow=/^clinic([1-9]|[12][0-9])$/.test(op)
+ const permitted=(op==='home'&&role==='patient')||(op==='school'&&role==='teacher'&&r.permissions?.school)||(op==='child'&&role==='patient'&&r.permissions?.activities&&b.assent===true)||((op==='clinic'||follow)&&role==='doctor')
  if(!permitted||r.state!=='active')return fail(403)
+ if(follow&&Number(op.slice(6))!==Object.keys(r.responses).filter(k=>k.startsWith('clinic')).length)return fail(409)
  if(r.responses[op])return fail(409)
  if(!Array.isArray(answers)||answers.length!==(op==='child'?3:4)||!answers.every(x=>Number.isInteger(x)&&x>=0&&x<=(op==='child'?3:6)))return fail()
  const c=b.context
