@@ -147,6 +147,7 @@ export function LoginView() {
                 {t('loginButton')}
               </Button>
             </form>
+            <a className="block text-center text-sm font-semibold mt-4 text-teal-800 underline" href="/school-demo" target="_blank" rel="noopener noreferrer">{lang==='ar'?'تجربة المدرسة والأسرة · حالة افتراضية':'School & family tour · Fictional case'} ↗</a>
           </CardContent>
         </Card>
 
