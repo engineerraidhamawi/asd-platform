@@ -54,7 +54,7 @@ export async function POST(req:NextRequest){
  })
  return NextResponse.json({ok:true},{status:201})
  }
- if(role==='admin'||!id||id.length>60)return fail(403)
+ if((op==='assign'&&role!=='doctor')||role==='admin'||!id||id.length>60)return fail(403)
  return await db.$transaction(async tx=>{
  const audit=(action:string,target:string)=>tx.auditLog.create({data:{userId:uid,action:'SCHOOL_'+action,target}})
  if(op==='assign'&&role==='doctor'){
