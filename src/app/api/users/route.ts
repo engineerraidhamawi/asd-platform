@@ -1,90 +1,29 @@
-import { NextRequest, NextResponse } from 'next/server';
-import { db } from '@/lib/db';
-import { logAction } from '@/lib/audit';
-
-// PATCH /api/users — update user (e.g., reset password)
-export async function PATCH(req: NextRequest) {
-  try {
-    const body = await req.json();
-    const { id, name, email, role, password } = body;
-    if (!id) return NextResponse.json({ error: 'User ID required' }, { status: 400 });
-
-    const data: any = {};
-    if (name) data.name = name;
-    if (email) data.email = email;
-    if(role&&!['doctor','admin','patient','student','monitor'].includes(role))return NextResponse.json({error:'Invalid role'},{status:400})
-    if (role) data.role = role;
-    if (password) {
-      const bcrypt = await import('bcryptjs')
-      data.password = await bcrypt.hash(password,12)
-    }
-
-    const user = await db.$transaction(async tx=>{
-      const updated=await tx.user.update({where:{id},data})
-      if (password || role) await tx.loginSession.deleteMany({where:{userId:id}})
-      return updated
-    })
-    logAction('USER_UPDATED', id, 'Account fields updated', req.headers.get('x-user-id') || undefined);
-
-    const { password: _, ...safe } = user;
-    return NextResponse.json(safe);
-  } catch (error) {
-    return NextResponse.json({ error: 'Failed to update user' }, { status: 500 });
-  }
+import {NextRequest,NextResponse} from 'next/server'
+import {db} from '@/lib/db'
+const fields={id:true,name:true,email:true,role:true,createdAt:true}
+const fail=(status=403)=>NextResponse.json({error:'Account operation unavailable'},{status})
+const admin=(r:NextRequest)=>r.headers.get('x-user-role')==='admin'&&r.headers.get('x-user-id')
+export async function GET(req:NextRequest){
+ if(!admin(req))return fail()
+ return NextResponse.json(await db.user.findMany({select:fields,orderBy:{createdAt:'desc'}}),{headers:{'Cache-Control':'private, no-store'}})
 }
-
-// GET /api/users — list all users
-export async function GET() {
-  try {
-    const users = await db.user.findMany({
-      orderBy: { createdAt: 'desc' },
-      include: { _count: { select: { patients: true, auditLogs: true } } },
-    });
-    const safeUsers = users.map(({ password: _, ...user }) => user);
-    return NextResponse.json(safeUsers);
-  } catch (error) {
-    console.error('Users API error:', error);
-    return NextResponse.json({ error: 'Failed to fetch users' }, { status: 500 });
-  }
-}
-
-// DELETE /api/users?id=xxx — delete a user
-export async function DELETE(req: NextRequest) {
-  try {
-    const { searchParams } = new URL(req.url);
-    const id = searchParams.get('id');
-    const adminId = req.headers.get('x-user-id');
-
-    if (!id) {
-      return NextResponse.json({ error: 'User ID is required' }, { status: 400 });
-    }
-
-    const user = await db.user.findUnique({
-      where: { id },
-      include: { patients: { include: { sessions: true } } },
-    });
-
-    if (!user) {
-      return NextResponse.json({ error: 'User not found' }, { status: 404 });
-    }
-
-    if(await db.careEntry.count({where:{OR:[{authorId:id},{patient:{createdById:id}},{patient:{parentId:id}}]}}))return NextResponse.json({error:'Linked care history'},{status:409})
-    for (const patient of user.patients) {
-      for (const session of patient.sessions) {
-        await db.assessment.deleteMany({ where: { sessionId: session.id } });
-        await db.result.deleteMany({ where: { sessionId: session.id } });
-      }
-      await db.session.deleteMany({ where: { patientId: patient.id } });
-    }
-    await db.patient.deleteMany({ where: { createdById: id } });
-    await db.auditLog.deleteMany({ where: { userId: id } });
-    await db.user.delete({ where: { id } });
-
-    logAction('USER_DELETED', id, `Deleted user: ${user.name} (${user.email})`, adminId || undefined);
-
-    return NextResponse.json({ success: true });
-  } catch (error) {
-    console.error('Delete user error:', error);
-    return NextResponse.json({ error: 'Failed to delete user' }, { status: 500 });
-  }
+export async function PATCH(req:NextRequest){
+ const actor=admin(req)
+ if(!actor)return fail()
+ const b=await req.json().catch(()=>null)
+ if(!b||typeof b.id!=='string'||b.id===actor||Object.keys(b).some(k=>!['id','name','suspended'].includes(k)))return fail()
+ const rename=typeof b.name==='string'&&b.name.trim().length>0&&b.name.length<=100
+ if(Number(!!rename)+Number(typeof b.suspended==='boolean')!==1)return fail(400)
+ return db.$transaction(async tx=>{
+ const u=await tx.user.findUnique({where:{id:b.id},select:fields})
+ if(!u)return fail(404)
+ const base=u.role.replace(/^suspended:/,'')
+ if(!['admin','doctor','monitor','student','patient'].includes(base))return fail()
+ const role=b.suspended?'suspended:'+base:base
+ const result=await tx.user.updateMany({where:{id:u.id,role:u.role},data:rename?{name:b.name.trim()}:{role}})
+ if(!result.count)return fail(409)
+ if(!rename)await tx.loginSession.deleteMany({where:{userId:u.id}})
+ await tx.auditLog.create({data:{userId:actor,target:u.id,action:rename?'ACCOUNT_RENAMED':b.suspended?'ACCOUNT_SUSPENDED':'ACCOUNT_RESTORED'}})
+ return NextResponse.json({ok:true})
+ })
 }

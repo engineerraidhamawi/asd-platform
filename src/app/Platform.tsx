@@ -77,6 +77,7 @@ export default function PlatformPage() {
     return <LoginView />;
   }
 
+  if(user?.role==='admin')return <main data-view="admin-users" dir={dir} className="min-h-screen bg-slate-50 text-slate-900 p-4"><div className="mx-auto max-w-5xl"><header className="flex items-center gap-4 rounded-xl bg-slate-900 text-white p-4 mb-4"><b className="flex-1">ASD · {lang==='ar'?'إدارة الحسابات':'Account management'}</b><button onClick={toggleLang}>{lang==='ar'?'EN':'عربي'}</button><button onClick={handleLogout}>{lang==='ar'?'خروج':'Sign out'}</button></header><AdminUsersView/></div></main>
   const isAssessmentFlow = ["consent", "assess-facial", "assess-questionnaire", "analyzing", "results"].includes(currentView);
 
   const renderMainView = () => {
@@ -87,7 +88,7 @@ export default function PlatformPage() {
       case "patients": return <PatientListView />;
       case "patient-detail": return <PatientDetailView />;
       case "new-assessment": return <NewAssessmentView />;
-      case "admin-users": return <AdminUsersView />;
+      case "admin-users": return null;
       case "admin-questions": return <AdminQuestionsView />;
       case "audit-log": return <AuditLogView />;
       case "monitor-data": return <MonitorDataView />;
@@ -150,7 +151,7 @@ export default function PlatformPage() {
             {user && (
               <>
                 <Badge variant="outline" className="text-xs gap-1 hidden sm:flex">
-                  {user.role === "admin" && <Shield className="w-3 h-3" />}
+                  
                   {t(user.role as any)}
                 </Badge>
                 <button onClick={() => navigate("profile")} className="text-xs text-gray-500 hidden sm:inline hover:text-emerald-600 transition-colors">{user.name}</button>

@@ -20,6 +20,7 @@ export async function middleware(req:NextRequest) {
     })
     if (!session || session.expiresAt <= new Date()) return deny(401)
     const {id,role} = session.user
+    if(role==='admin'&&!['GET /api/auth/me','GET /api/users','PATCH /api/users','PATCH /api/users/profile','POST /api/auth/register'].includes(req.method+' '+path))return deny()
     if(role==='student'&&!['/api/training','/api/auth/me','/api/users/profile'].includes(path))return deny()
     if(role==='patient'){
       const readChild=req.method==='GET' && (path==='/api/patients'||/^\/api\/patients\/[a-z0-9]+$/.test(path))

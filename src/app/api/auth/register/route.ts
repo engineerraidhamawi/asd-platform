@@ -7,10 +7,12 @@ const VALID_ROLES = ['admin', 'doctor', 'monitor', 'patient','student'];
 
 export async function POST(request: NextRequest) {
   try {
+    const actor=request.headers.get('x-user-id')
+    if(!actor||request.headers.get('x-user-role')!=='admin')return NextResponse.json({error:'Forbidden'},{status:403})
     const body = await request.json();
-    const { name, email, password, role, createdById } = body;
+    const { name, email, password, role } = body;
 
-    if (!name || !email || !password) {
+    if (typeof name!=='string'||!name.trim()||typeof email!=='string'||!email.trim()||typeof password!=='string'||password.length<12||Buffer.byteLength(password)>72||!role) {
       return NextResponse.json({ error: 'Name, email, and password are required' }, { status: 400 });
     }
 
@@ -34,7 +36,7 @@ export async function POST(request: NextRequest) {
       },
     });
 
-    logAction('USER_CREATED', user.id, 'New ' + (role || 'doctor') + ' user: ' + name + ' (' + email + ')', createdById || user.id);
+    logAction('USER_CREATED', user.id, 'New ' + (role || 'doctor') + ' user: ' + name + ' (' + email + ')', actor);
 
     const { password: _, ...userWithoutPassword } = user;
     return NextResponse.json({ user: userWithoutPassword }, { status: 201 });
