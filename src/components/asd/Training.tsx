@@ -52,6 +52,7 @@ export function Training(){
       <p className="text-slate-200">{t('حالات افتراضية فقط. لا تدخل بيانات حقيقية.','Fictional cases only. Keep real patient information out of training.')}</p></div>
       <button disabled={busy} onClick={()=>{say('');refresh().catch(()=>say(error))}}>{t('تحديث','Refresh')}</button>
     </header>
+    <a className="block rounded-xl border border-teal-200 p-3 font-semibold text-teal-800 bg-teal-50" href="/school-demo" target="_blank" rel="noopener noreferrer">{t('تجربة المدرسة والأسرة · حالة افتراضية','School & family tour · Fictional case')} ↗</a>
     <p role="status">{busy?'…':message}</p>
     {user?.role==='admin'&&<form className={card} onSubmit={e=>{e.preventDefault();save(Object.fromEntries(new FormData(e.currentTarget)))}}>
       <h2 className="font-bold">{t('تكليف الطالب بثلاث حالات','Assign three cases')}</h2>
