@@ -1,6 +1,5 @@
 export function scope(role: string, id: string) {
   if (!id) throw new Error('Missing identity')
-  if (role === 'admin') return {}
   if (role === 'doctor') return {createdById: id}
   if (role === 'patient') return {parentId: id}
   throw new Error('Unknown role')
@@ -24,4 +23,11 @@ export function summarize(input: unknown) {
 
 export function consentAccepted(values: unknown) {
   return Array.isArray(values) && values.length === 5 && values.every(v => v === true)
+}
+
+export function accountOnlyRoute(method:string,path:string){
+  return ['GET /api/auth/me','GET /api/users','PATCH /api/users','PATCH /api/users/profile','POST /api/auth/register'].includes(method+' '+path)
+}
+export function specialistOwner(role:string|null,userId:string|null){
+  return role==='doctor' && !!userId?.trim() ? userId : null
 }

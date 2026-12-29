@@ -1,6 +1,6 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
-import {summarize,scope,consentAccepted} from '../src/lib/intake.ts'
+import {summarize,scope,consentAccepted,accountOnlyRoute,specialistOwner} from '../src/lib/intake.ts'
 import {STEPS} from '../src/lib/questions.ts'
 
 const answers = Object.fromEntries(STEPS.flatMap(s=>s.questions.map((_,i)=>[s.key+'_'+i,s.scaleValues[0]])))
@@ -26,7 +26,20 @@ test('consent requires five explicit confirmations',()=>{
 test('record ownership follows the authenticated role',()=>{
   assert.deepEqual(scope('doctor','d'),{createdById:'d'})
   assert.deepEqual(scope('patient','p'),{parentId:'p'})
-  assert.deepEqual(scope('admin','a'),{})
+  assert.throws(()=>scope('admin','a'))
   assert.throws(()=>scope('admin',''))
   assert.throws(()=>scope('guest','g'))
+})
+
+test('administrator is limited to account operations',()=>{
+  for(const path of ['/api/care','/api/patients','/api/patients/123','/api/results','/api/assessments','/api/stats','/api/sessions','/api/reports'])
+    for(const verb of ['GET','PATCH','POST','PUT','DELETE'])assert.equal(accountOnlyRoute(verb,path),false)
+  for(const [verb,path] of [['GET','/api/users'],['PATCH','/api/users'],['POST','/api/auth/register'],['PATCH','/api/users/profile'],['GET','/api/auth/me']])
+    assert.equal(accountOnlyRoute(verb,path),true)
+})
+test('clinical ownership fails closed for non-specialists and suspended accounts',()=>{
+ for(const r of ['admin','monitor','student','suspended:doctor',''])assert.throws(()=>scope(r,'u'))
+ for(const r of ['admin','patient','monitor','student','suspended:doctor',null])assert.equal(specialistOwner(r,'u'),null)
+ assert.equal(specialistOwner('doctor',null),null)
+ assert.equal(specialistOwner('doctor','u'),'u')
 })
