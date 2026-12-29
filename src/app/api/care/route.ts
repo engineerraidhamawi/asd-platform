@@ -54,20 +54,4 @@ export async function POST(req:NextRequest){
 }
 
 // Never infer guardianship from a name, email or an existing appointment.
-export async function PATCH(req:NextRequest){
-  const {role,userId}=identity(req)
-  if(role!=='admin'||!userId)return fail(403)
-  const b=await req.json().catch(()=>null)
-  const patientId=clean(b?.patientId),parentId=clean(b?.parentId),createdById=clean(b?.doctorId)
-  if(!patientId||!parentId||!createdById||b?.verified!==true)return fail()
-  const linked=await db.$transaction(async tx=>{
-    const count=await tx.user.count({where:{OR:[{id:createdById,role:'doctor'},{id:parentId,role:'patient'}]}})
-    if(count!==2)return false
-    const result=await tx.patient.updateMany({where:{id:patientId,AND:[
-      {OR:[{parentId:null},{parentId}]},{OR:[{createdById:null},{createdById},{createdById:userId}]}]},data:{createdById,parentId}})
-    if(!result.count)return false
-    await tx.auditLog.create({data:{action:'CARE_LINK_VERIFIED',target:patientId,userId,details:JSON.stringify({parentId,createdById})}})
-    return true
-  })
-  return linked?NextResponse.json({ok:true}):fail(409)
-}
+export async function PATCH(){return fail(403)}

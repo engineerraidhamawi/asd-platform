@@ -68,6 +68,6 @@ export async function PUT(req:NextRequest){
   const row=await db.session.findFirst({where:{id:sessionId,patient,status:'completed',assessments:{some:{type:'questionnaire',rawData:{contains:'"intake-v1"'}}}},select:{id:true}})
   if(!row)return failure()
   const id='review-'+sessionId+'-'+userId
-  await db.auditLog.upsert({where:{id},create:{id,userId,target:sessionId,action:'RESPONSES_REVIEWED'},update:{action:'RESPONSES_REVIEWED'}})
+  await db.auditLog.createMany({data:[{id,userId,target:sessionId,action:'RESPONSES_REVIEWED'}],skipDuplicates:true})
   return NextResponse.json({ok:true})
 }
