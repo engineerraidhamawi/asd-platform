@@ -82,3 +82,5 @@ export async function PATCH(req: NextRequest) {
   }
 }
 
+
+export async function DELETE(){return NextResponse.json({error:'Forbidden'},{status:403})}

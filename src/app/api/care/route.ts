@@ -54,3 +54,4 @@ export async function POST(req:NextRequest){
 }
 
 // Never infer guardianship from a name, email or an existing appointment.
+export async function PATCH(){return fail(403)}
