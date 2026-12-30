@@ -1,7 +1,7 @@
 'use client'
 import {useEffect,useState} from 'react'
 import {sampleAnswers} from '@/lib/fictionalSession'
-import {type Row,riyadhDay} from '@/lib/remote'
+import {type Row,riyadhDay,edition} from '@/lib/remote'
 import Remote from '@/components/asd/Remote'
 const names=[['نور','Nour'],['سامي','Sami'],['ريم','Reem'],['ليان','Layan'],['عمر','Omar'],['هند','Hind'],['زياد','Ziad']]
 function samples():Row[]{
@@ -21,6 +21,10 @@ function samples():Row[]{
   if(k>0){row.state.opened=at(-3);row.state.history.push({kind:'opened',at:at(-3)})}
   if(k===2){row.state.ack=at(-2);row.state.history.push({kind:'acknowledged',at:at(-2)})}
   if(k===1)row.appointments=[new Date(Date.now()+36000000).toISOString()]
+ }
+ if(row.state.report){
+  row.state.editions=[edition(row.state,'clinical',at(-1))]
+  if(row.state.release){const family=edition(row.state,'family',row.state.release.date);row.state.editions.push(family);row.state.familyEdition=family.id}
  }
  return row
  })

@@ -44,7 +44,24 @@ function updateGoals(s:State,b:Record<string,unknown>,now:string):State|null{
 }
 export type Channel='portal'|'whatsapp'|'email'
 export type Notice={kind:'published'|'opened'|'acknowledged'|'withdrawn'|'preference',at:string,channel?:Channel}
-export type State={channel?:Channel,opened?:string,ack?:string,history?:Notice[],goals?:Goal[],sharedGoals?:SharedGoal[],schedule?:{exercise:number,weekly:number}[],patient:Track,student?:Track,school?:Track,consent?:string,closed?:string,reviewed?:boolean,draft?:{notes:string,plan:string,date:string},release?:{summary:string,activities:number[],date:string},practice?:number[],report?:{notes:string,plan:string,date:string}}
+export type Edition={id:string,version:number,kind:'clinical'|'family',at:string,body:string,plan?:string,activities:number[],goals:(SharedGoal&{baseline?:number,values?:number[],closed?:boolean})[]}
+export function edition(s:State,kind:Edition['kind'],at:string):Edition{
+ const family=kind==='family'
+ return {id:crypto.randomUUID(),kind,at,version:1+(s.editions??[]).filter(e=>e.kind===kind).length,
+ body:family?s.release!.summary:s.report!.notes,plan:family?undefined:s.report!.plan,
+ activities:family?[...s.release!.activities]:[],
+ goals:(s.goals??[]).filter(g=>!family||g.shared&&!g.closed).map(g=>({
+ title:g.title,exercise:g.exercise,weekly:g.weekly,due:g.due,target:g.target,trials:g.trials,
+ ...(!family?{baseline:g.baseline,values:g.reviews.map(r=>r.value),closed:g.closed}:{})
+ }))}
+}
+function issue(s:State,kind:Edition['kind'],at:string){
+ const e=edition(s,kind,at)
+ s.editions=[...(s.editions??[]),e]
+ if(kind==='family')s.familyEdition=e.id
+ return s
+}
+export type State={editions?:Edition[],familyEdition?:string,channel?:Channel,opened?:string,ack?:string,history?:Notice[],goals?:Goal[],sharedGoals?:SharedGoal[],schedule?:{exercise:number,weekly:number}[],patient:Track,student?:Track,school?:Track,consent?:string,closed?:string,reviewed?:boolean,draft?:{notes:string,plan:string,date:string},release?:{summary:string,activities:number[],date:string},practice?:number[],report?:{notes:string,plan:string,date:string}}
 export type Row={appointments?:string[],id:string,revision:number,createdAt:string,label:string,state:State}
 export const roles:Role[]=['doctor','patient','student','school']
 export const tracks=['patient','student','school'] as const
@@ -92,6 +109,10 @@ export function visible(s:State,role:Role):State{
    result.patient=s.patient
    if(s.consent&&!s.closed){
     result.channel=s.channel
+    if(s.report&&s.release&&s.opened&&s.familyEdition){
+     result.familyEdition=s.familyEdition
+     result.editions=s.editions?.filter(e=>e.kind==='family'&&e.id===s.familyEdition)
+    }
     if(s.release){result.opened=s.opened;result.ack=s.ack}
    }
    if(s.report)result.reviewed=true
@@ -126,14 +147,24 @@ export function change(old:State,role:Role,input:Record<string,unknown>,now:stri
  }
  if(s.report){
    if(role!=='doctor'||!s.consent)return null
-   if(op==='unpublish'&&s.release){log({kind:"withdrawn",at:now});delete s.ack;delete s.opened;delete s.release;s.goals?.forEach(g=>{g.shared=false});return s}
-   if(op==='goal'||op==='shareGoal'||op==='hideGoal'||op==='followup')return updateGoals(s,input,now)
+   if(op==='unpublish'&&s.release){log({kind:"withdrawn",at:now});delete s.ack;delete s.opened;delete s.familyEdition;delete s.release;s.goals?.forEach(g=>{g.shared=false});return s}
+   if(op==='issueClinical'&&input.confirmed===true){
+    const last=s.editions?.filter(e=>e.kind==='clinical').at(-1)
+    if(last&&JSON.stringify(last.goals)===JSON.stringify(edition(s,'clinical',now).goals))return null
+    return issue(s,'clinical',now)
+   }
+   if(op==='goal'||op==='shareGoal'||op==='hideGoal'||op==='followup'){
+    const wasShared=typeof input.index==='number'&&s.goals?.[input.index]?.shared
+    if(!updateGoals(s,input,now))return null
+    if(s.release&&(op==='shareGoal'||op==='hideGoal'||op==='followup'&&wasShared))return issue(s,'family',now)
+    return s
+   }
    if(op!=='publish'||s.release||input.confirmed!==true||!valid(input.summary))return null
    const ids=input.activities
    if(!Array.isArray(ids)||ids.length>12||new Set(ids).size!==ids.length||
       (ids.length&&!s.student?.submitted)||ids.some(n=>!Number.isInteger(n)||n<0||n>=options.length))return null
    log({kind:'published',at:now})
-   return {...s,release:{summary:input.summary.trim(),activities:ids,date:now}}
+   return issue({...s,release:{summary:input.summary.trim(),activities:ids,date:now}},'family',now)
  }
  if(op==='close'&&(role==='doctor'||role==='patient'))return {...s,closed:now}
  if(role==='doctor'){
@@ -141,7 +172,7 @@ export function change(old:State,role:Role,input:Record<string,unknown>,now:stri
      const record={notes:input.notes.trim(),plan:input.plan.trim(),date:now}
      if(op==='draft')return {...s,draft:record}
      delete s.draft
-     return {...s,report:record}
+     return issue({...s,report:record},'clinical',now)
    }
    return null
  }

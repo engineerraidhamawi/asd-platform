@@ -1,0 +1,19 @@
+.tay-overlay{position:fixed;inset:0;z-index:2147483640;background:#112635eb;overflow:auto;padding:0 12px 40px}
+.tay-overlay nav{position:sticky;top:0;padding:12px;display:flex;justify-content:center;flex-wrap:wrap;gap:8px;background:#112635;color:white}
+.tay-overlay button{border:1px solid #fff8;border-radius:8px;padding:7px 14px;cursor:pointer}
+.tay-overlay button:last-child{background:#087569}
+.tay-sheet{background:white;color:#19354b;margin:10px auto;max-width:785px;padding:clamp(16px,5vw,52px);font:15px/1.7 "IBM Plex Sans Arabic",Tahoma,Arial,sans-serif;overflow-wrap:anywhere;text-align:start}
+.tay-sheet header,.tay-sheet footer{display:flex;align-items:center;gap:18px;border-bottom:3px solid #08786d;padding-bottom:14px;justify-content:space-between;font-size:13px}
+.tay-sheet header img,.tay-sheet footer svg{flex:none}
+.tay-sheet footer{margin-top:24px;border:0;border-top:1px solid #a8c9c4;padding-top:12px;justify-content:start;break-inside:avoid}
+.tay-sheet h1{font-size:24px;font-weight:700;margin:18px 0 0}
+.tay-sheet h2{color:#05665e;font-size:17px;font-weight:bold;margin:20px 0 4px;break-after:avoid}
+.tay-sheet p{white-space:pre-wrap;margin:4px 0}
+.tay-sheet section{border:1px solid #cfe0e4;border-radius:10px;margin:9px 0;padding:12px;break-inside:avoid}
+.tay-sheet section svg{width:100%;height:74px}
+.tay-sheet small{color:#415e70}
+@media print{
+ body:has(>.tay-overlay)>:not(.tay-overlay),body>.tay-overlay nav{display:none!important}
+ html:has(.tay-overlay),body:has(.tay-overlay),body>.tay-overlay{position:static!important;height:auto!important;overflow:visible!important;background:white!important;padding:0!important;margin:0!important}
+ .tay-sheet{padding:0!important;margin:0!important;max-width:none!important;font-size:11pt;print-color-adjust:exact}
+}

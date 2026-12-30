@@ -34,6 +34,22 @@ export async function POST(req:NextRequest){
  const b=await req.json().catch(()=>null)
  if(!b||!id||!roles.includes(role))return fail()
  return db.$transaction(async tx=>{
+ if(b.op==='verify'){
+  if(!['doctor','patient'].includes(role)||typeof b.code!=='string'||!/^([a-f0-9]{8}-[a-f0-9]{4}-4[a-f0-9]{3}-[89ab][a-f0-9]{3}-[a-f0-9]{12})$/.test(b.code))return fail()
+  const records=await tx.remoteReview.findMany({where:{...filter(id,role),state:{contains:b.code}},include:{patient:{select}}})
+  for(const record of records){
+   if(!current(record))continue
+   const s:State=JSON.parse(record.state)
+   if(!s.consent||s.closed||!s.report)continue
+   const e=s.editions?.find(x=>x.id===b.code)
+   if(!e)continue
+   if(e.kind==='clinical'&&(role!=='doctor'||s.editions?.filter(x=>x.kind==='clinical').at(-1)?.id!==b.code))continue
+   if(e.kind==='family'&&(!s.release||s.familyEdition!==b.code))continue
+   await tx.auditLog.create({data:{action:'REMOTE_VERIFY',target:record.id,userId:id}})
+   return NextResponse.json({edition:e,reference:record.id.slice(-6)},{headers:{'Cache-Control':'private, no-store'}})
+  }
+  return fail()
+ }
  let target:string
  if(b.op==='assign'){
  if(role!=='doctor'||b.verified!==true||typeof b.patientId!=='string')return fail()

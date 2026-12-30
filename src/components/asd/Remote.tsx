@@ -1,5 +1,6 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
+import Reports from './Reports'
 import {Center,Receipt} from './Communications'
 import Workboard from './Workboard'
 import Plan from './Plan'
@@ -78,9 +79,9 @@ export default function Remote({role,ar,patientId,mask=false,demo,board=false,sa
  <button>{t('موافقة وبدء','Agree and begin')}</button></form>}
  {(role==='patient'||role==='student')&&<Plan s={s} i={i}/>}
  {(doc||role==='patient')&&<Receipt key={r.id+(s.channel??'portal')} row={r} i={i} send={doc?undefined:sendRow}/>}
- {role==='patient'&&s.release&&s.opened&&<FamilyRelease s={s} i={i}/>}
+ {role==='patient'&&s.release&&s.opened&&<><FamilyRelease s={s} i={i}/><Reports row={r} family sample={!!demo} i={i}/></>}
  {role==='student'&&s.practice&&<Practice ids={s.practice} i={i}/>}
- {role==='doctor'?<Review row={mask?{...r,label:r.id.slice(-6)}:r} i={i} send={sendRow} prior={demo?.prior} previous={previous(r)}/>:s.consent&&s[role]&&!s[role]?.submitted&&<Respond key={role+r.id+s[role]?.answers.length+!!s[role]?.supervised} role={role} state={s} i={i} send={sendRow}/>}
+ {role==='doctor'?<Review sample={!!samples||!!demo} row={mask?{...r,label:r.id.slice(-6)}:r} i={i} send={sendRow} prior={demo?.prior} previous={previous(r)}/>:s.consent&&s[role]&&!s[role]?.submitted&&<Respond key={role+r.id+s[role]?.answers.length+!!s[role]?.supervised} role={role} state={s} i={i} send={sendRow}/>}
  {(doc||role==='patient')&&!s.report&&!s.reviewed&&<button className="tyquiet" onClick={()=>{if(confirm(t('إيقاف المشاركة وإغلاق التقييم؟ تبقى السجلات محفوظة.','Close this assessment? Existing records are retained.')))sendRow({op:'close'})}}>{t('إيقاف المشاركة','End participation')}</button>}
  </>}
  </article>
@@ -152,7 +153,7 @@ function FamilyRelease({s,i,send}:{s:State,i:number,send?:(a:Action)=>void}){
  </form>
 }
 
-function Review({row,i,send,previous,prior}:{prior?:Answer[],row:Row,i:number,previous?:Row,send:(a:Action)=>void}){
+function Review({row,i,send,previous,prior,sample}:{sample:boolean,prior?:Answer[],row:Row,i:number,previous?:Row,send:(a:Action)=>void}){
  const edit=useRef<HTMLFormElement>(null)
  const s=row.state,t=(a:string,b:string)=>i?b:a
  return <><div className="tyreview">
@@ -164,13 +165,7 @@ function Review({row,i,send,previous,prior}:{prior?:Answer[],row:Row,i:number,pr
  {tracks.map(k=>previous.state[k]?.submitted&&<div key={k}><h3>{names[k][i]}</h3><Answers role={k} i={i} data={previous.state[k]!.answers}/></div>)}</details>}
  {s.report?<><h3>{t('ملاحظات الأخصائي','Specialist observations')}</h3><p>{s.report.notes}</p><h3>{t('خطة الدعم والمتابعة','Support and follow-up')}</h3><p>{s.report.plan}</p>
  <small>{new Date(s.report.date).toLocaleString()} · {row.id.slice(-6)}</small>
- <button onClick={e=>{
- const print=document.createElement('iframe');print.style.cssText='position:fixed;left:-200vw;width:800px';document.body.append(print)
- const d=print.contentDocument!;d.documentElement.dir=i?'ltr':'rtl';d.body.style.cssText='white-space:pre-wrap;font:16px/1.6 Arial;overflow-wrap:anywhere'
- const h=d.createElement('h1');h.textContent='طيفا | TAYFA · '+t('ملخص ملاحظات غير تشخيصي','Non-diagnostic review')+' · '+row.label
- const copy=e.currentTarget.parentElement!.cloneNode(true) as HTMLElement;copy.querySelector('.tyins')?.remove();copy.querySelector('button')?.remove();copy.querySelector('details')?.remove();copy.querySelectorAll<HTMLElement>('strong,small').forEach(x=>x.style.display='block')
- d.body.append(h,copy);print.contentWindow!.print();setTimeout(()=>print.remove(),60000)
- }}>{t('طباعة التقرير','Print report')}</button></>:ready(s)&&<form ref={edit} onSubmit={e=>{e.preventDefault();send({op:(e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='review'?'review':'draft',...Object.fromEntries(new FormData(e.currentTarget))})}}>
+ <Reports row={row} i={i} sample={sample} send={send}/></>:ready(s)&&<form ref={edit} onSubmit={e=>{e.preventDefault();send({op:(e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='review'?'review':'draft',...Object.fromEntries(new FormData(e.currentTarget))})}}>
  <label>{t('ملاحظات الأخصائي','Specialist observations')}<textarea defaultValue={s.draft?.notes} required name="notes" maxLength={1500}/></label>
  <label>{t('خطة الدعم والمتابعة','Support and follow-up')}<textarea defaultValue={s.draft?.plan} required name="plan" maxLength={1500}/></label>
  {s.draft&&<small role="status">{t('آخر حفظ خاص','Last private save')} · {new Date(s.draft.date).toLocaleString()}</small>}

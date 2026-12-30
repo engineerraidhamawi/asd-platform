@@ -189,6 +189,7 @@ try {
     assert.deepEqual(schoolView.patient.answers,[])
     assert.equal(schoolView.student,undefined)
     assert.equal((await listRemote(doctor.cookie))[0].state.student.answers.length,12)
+    const verify=(who,code,status)=>request('remote',who.cookie,{op:'verify',code},'POST',status)
     const release={summary:'Family only',activities:[0,3],confirmed:true}
     const goalData={title:'Request water',exercise:4,weekly:3,trials:5,baseline:1,target:4,due:'2099-01-02'}
     await act(doctor,'goal',goalData,422)
@@ -203,6 +204,9 @@ try {
     await act(doctor,'review',{notes:'replace',plan:'replace'},422)
     assert.equal((await listRemote(patient.cookie))[0].state.report,undefined)
     assert.equal((await listRemote(doctor.cookie))[0].state.report.notes,'private')
+    const clinicalCode=(await listRemote(doctor.cookie))[0].state.editions[0].id
+    assert.equal((await (await verify(doctor,clinicalCode,200)).json()).edition.body,'private')
+    for(const who of [patient,student,teacher,admin])await verify(who,clinicalCode,403)
     for(const c of [patient,teacher,student])await act(c,'publish',release,422)
     await act(doctor,'publish',{...release,confirmed:false},422)
     await act(doctor,'publish',{...release,activities:[12]},422)
@@ -223,6 +227,11 @@ try {
     await act(patient,'opened',receipt)
     await act(patient,'acknowledge',receipt)
     await act(patient,'acknowledge',receipt,422)
+    const familyCode=(await listRemote(patient.cookie))[0].state.familyEdition
+    const familyCopy=(await (await verify(patient,familyCode,200)).json()).edition
+    assert.equal(familyCopy.body,release.summary)
+    assert.equal(familyCopy.plan,undefined)
+    for(const who of [teacher,student])await verify(who,familyCode,403)
     const logState=(await listRemote(doctor.cookie))[0].state
     assert.ok(logState.ack&&logState.opened)
     assert.equal(logState.history.at(-1).kind,'acknowledged')
@@ -248,6 +257,9 @@ try {
     await act(doctor,'shareGoal',{index:0},422)
     await act(patient,'shareGoal',approveGoal,422)
     await act(doctor,'shareGoal',approveGoal)
+    await verify(patient,familyCode,403)
+    await act(doctor,'issueClinical',{confirmed:true})
+    await verify(doctor,clinicalCode,403)
     const homePlan=(await listRemote(patient.cookie))[0].state.sharedGoals[0]
     assert.equal(homePlan.title,goalData.title)
     assert.equal(homePlan.baseline,undefined)
@@ -264,7 +276,13 @@ try {
     await act(doctor,'shareGoal',approveGoal)
     assert.ok(!JSON.stringify(await listRemote(patient.cookie)).includes(checkGoal.note))
     await act(patient,'unpublish',{},422)
+    const finalCode=(await listRemote(patient.cookie))[0].state.familyEdition
+    const sharedEdition=(await (await verify(patient,finalCode,200)).json()).edition
+    assert.equal(sharedEdition.goals[0].values,undefined)
+    assert.equal(sharedEdition.goals[0].baseline,undefined)
     await act(doctor,'unpublish')
+    await verify(patient,finalCode,403)
+    console.log('Report versions, verification and audience isolation passed')
     await act(patient,'acknowledge',receipt,422)
     assert.ok(!(await listRemote(patient.cookie))[0].state.ack)
     console.log('Communication preferences, recipient checks, receipts and withdrawal passed')
