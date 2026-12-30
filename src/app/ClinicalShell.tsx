@@ -3,6 +3,7 @@ import {useEffect,useState,type ReactNode} from 'react'
 import {Brain,LayoutDashboard,Users,ClipboardList,FileText,CalendarDays,Settings,Search,LogOut,Globe,Menu,X,UserPlus,Plus,Activity,Clock3,ChevronLeft,ChevronRight,Bell,Eye,EyeOff,Moon,Sun,PanelRight,Rows3} from 'lucide-react'
 import {useAppStore,type ViewType} from '@/store/useAppStore'
 import {useLanguage} from '@/hooks/useLanguage'
+import Remote from '@/components/asd/Remote'
 import {ResultsView} from '@/components/asd/ResultsView'
 import './clinical.css'
 
@@ -132,6 +133,7 @@ export function ClinicalShell({children,logout}:{children:ReactNode,logout:()=>v
         <button title={tr('تسجيل الخروج','Sign out')} aria-label={tr('تسجيل الخروج','Sign out')} onClick={logout}><LogOut size={19}/></button>
       </header>
       <main data-view={view} key={view+String(privacy)+String(useAppStore.getState().selectedPatientId)} className="c-main">
+        {(home||mode==='reports')&&<Remote role="doctor" ar={ar} mask={privacy}/>}
         {!mode?<>{view==='choose-patient'&&<h2 className="mb-5">{tr('اختر مريضاً لبدء تقييم جديد','Select a patient to start an assessment')}</h2>}{children}</>:<>
           <div className="c-title"><div><h1>{title}</h1><p>{date(new Date())}</p></div>
             <div className="c-actions"><button onClick={()=>go('choose-patient')}><Plus/>{tr('تقييم جديد','New assessment')}</button><button onClick={()=>go('register-patient')}><UserPlus/>{tr('إضافة مريض','Add patient')}</button></div>

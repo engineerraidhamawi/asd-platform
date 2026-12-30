@@ -18,7 +18,7 @@ export async function PATCH(req:NextRequest){
  const u=await tx.user.findUnique({where:{id:b.id},select:fields})
  if(!u)return fail(404)
  const base=u.role.replace(/^suspended:/,'')
- if(!['admin','doctor','monitor','student','patient'].includes(base))return fail()
+ if(!['admin','doctor','monitor','student','school','patient'].includes(base))return fail()
  const role=b.suspended?'suspended:'+base:base
  const result=await tx.user.updateMany({where:{id:u.id,role:u.role},data:rename?{name:b.name.trim()}:{role}})
  if(!result.count)return fail(409)

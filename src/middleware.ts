@@ -22,15 +22,16 @@ export async function middleware(req:NextRequest) {
     if (!session || session.expiresAt <= new Date()) return deny(401)
     const {id,role} = session.user
     if(role==='admin'&&!accountOnlyRoute(req.method,path))return deny()
-    if(role==='student'&&!['/api/training','/api/auth/me','/api/users/profile'].includes(path))return deny()
+    if(role==='school'&&!['/api/remote','/api/auth/me'].includes(path))return deny()
+    if(role==='student'&&!['/api/remote','/api/training','/api/auth/me','/api/users/profile'].includes(path))return deny()
     if(role==='patient'){
       const readChild=req.method==='GET' && (path==='/api/patients'||/^\/api\/patients\/[a-z0-9]+$/.test(path))
-      if(!readChild && !['/api/auth/me','/api/users/profile','/api/care'].includes(path))return deny()
+      if(!readChild && !['/api/auth/me','/api/users/profile','/api/care','/api/remote'].includes(path))return deny()
     }
     if(path==='/api/patients'&&req.method==='DELETE')return deny()
     if (role==='monitor' && !['/api/auth/me','/api/stats','/api/users/profile'].includes(path)) return deny()
-    if (!['admin','doctor','patient','monitor','student'].includes(role)) return deny()
-    const shared = ['/api/training','/api/care','/api/auth/me','/api/users/profile','/api/stats','/api/patients','/api/sessions','/api/assessments','/api/results','/api/questions']
+    if (!['admin','doctor','patient','monitor','student','school'].includes(role)) return deny()
+    const shared = ['/api/remote','/api/training','/api/care','/api/auth/me','/api/users/profile','/api/stats','/api/patients','/api/sessions','/api/assessments','/api/results','/api/questions']
     if (role !== 'admin' && !shared.includes(path) && !/^\/api\/patients\/[a-z0-9]+$/.test(path)) return deny()
     headers.set('x-user-id', id)
     headers.set('x-user-role', role)

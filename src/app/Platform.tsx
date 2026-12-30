@@ -1,5 +1,6 @@
 "use client";
 
+import Remote from '@/components/asd/Remote'
 import {Training} from '@/components/asd/Training'
 import {ClinicalShell} from './ClinicalShell'
 import dynamic from "next/dynamic";
@@ -75,6 +76,7 @@ export default function PlatformPage() {
     return <LoginView />;
   }
 
+  if(user?.role==='school')return <main dir={dir} className="p-4 mx-auto max-w-4xl"><div className="flex justify-between mb-4"><img src="/tayfa-logo.svg" alt="Tayfa" width="100"/><button onClick={toggleLang}>{lang==='ar'?'English':'عربي'}</button><button onClick={handleLogout}>{lang==='ar'?'خروج':'Sign out'}</button></div><Remote role="school" ar={lang==='ar'}/></main>
   if(user?.role==='admin')return <main data-view="admin-users" dir={dir} className="min-h-screen bg-slate-50 text-slate-900 p-4"><div className="mx-auto max-w-5xl"><header className="flex items-center gap-4 rounded-xl bg-slate-900 text-white p-4 mb-4"><b className="flex-1"><img style={{display:'inline-block',width:92,marginInlineEnd:12}} src="/tayfa-reverse.svg" alt="طيفا TAYFA"/> {lang==='ar'?'إدارة الحسابات':'Account management'}</b><button onClick={toggleLang}>{lang==='ar'?'EN':'عربي'}</button><button onClick={handleLogout}>{lang==='ar'?'خروج':'Sign out'}</button></header><AdminUsersView/></div></main>
   const isAssessmentFlow = ["consent", "assess-facial", "assess-questionnaire", "analyzing", "results"].includes(currentView);
 
@@ -166,6 +168,7 @@ export default function PlatformPage() {
           <Sidebar collapsed={sidebarCollapsed} onToggle={() => setSidebarCollapsed(!sidebarCollapsed)} />
         )}
         <main data-view={currentView} className="flex-1 overflow-y-auto p-4 md:p-6 pb-20 md:pb-6">
+          {(user?.role==='patient'||user?.role==='student')&&currentView!=='profile'&&<Remote role={user.role} ar={lang==='ar'}/>}
           {renderMainView()}
         </main>
       </div>

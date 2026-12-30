@@ -1,0 +1,124 @@
+'use client'
+import {useEffect,useState,useRef} from 'react'
+import {names,tracks,options,prompts,change,ready,visible,type Role,type Row,type State,type Answer} from '@/lib/remote'
+import './remote.css'
+type Action=Record<string,unknown>
+const helpText:Record<string,string[]>={none:['مستقل','Independent'],hint:['تلميح','Prompt'],assisted:['مساعدة','Assisted']}
+export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar:boolean,patientId?:string,mask?:boolean,demo?:{row:Row,update:(s:State)=>void}}){
+ const t=(a:string,b:string)=>ar?a:b,i=ar?0:1,doc=role==='doctor'
+ const [rows,set]=useState<Row[]>([]),[busy,wait]=useState(false),[error,say]=useState(''),[active,pick]=useState(''),[show,open]=useState(!!demo||!!patientId||!doc)
+ const seq=useRef(0)
+ const url='/api/remote'+(patientId?'?patientId='+encodeURIComponent(patientId):'')
+ const read=async()=>{
+  if(demo)return
+  const n=++seq.current
+  try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error()
+   const data=await r.json();if(n===seq.current)set(data)
+  }catch{say(t('تعذر التحديث، أعد المحاولة','Refresh failed. Retry.'))}
+ }
+ useEffect(()=>{if(demo)return;read();const h=setInterval(()=>{if(!document.hidden)read()},20000);return()=>{seq.current++;clearInterval(h)}},[url,role])
+ const list=demo?[{...demo.row,state:visible(demo.row.state,role)}]:rows
+ const send=async(a:Action,r?:Row)=>{
+ if(busy)return
+ wait(true);say('')
+ try{
+ if(demo){
+ const result=change(demo.row.state,role,a,new Date().toISOString())
+ if(result)demo.update(result);else say(t('هذه الخطوة غير متاحة','Step unavailable'))
+ return
+ }
+ const res=await fetch('/api/remote',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...a,patientId,id:r?.id,revision:r?.revision})})
+ if(!res.ok){say(res.status===409?t('حدث تغيير في الملف. راجع آخر تحديث وأعد المحاولة.','Record changed. Check the latest entry and retry.'):t('تعذر الحفظ. تحقق من الحسابات والصلاحيات.','Could not save. Check accounts and permissions.'));await read();return}
+ const j=await res.json();await read();pick(j.id);return true
+ }catch{say(t('تعذر تأكيد الحفظ. حدّث القائمة.','Save unconfirmed. Refresh the list.'))}finally{wait(false)}
+ }
+ const count=list.filter(r=>!r.state.closed&&!r.state.report&&(doc?ready(r.state):!r.state[role as 'patient']?.submitted)).length
+ return <section className="tyr" dir={ar?'rtl':'ltr'}>
+ <button type="button" className="tyhead" aria-expanded={show} onClick={()=>open(!show)}>
+ <strong>{t('التقييم عن بُعد','Remote assessment')}</strong><span>{doc?t('للمراجعة','Ready for review'):t('مهام','Tasks')} · {count}</span><b>{show?'−':'+'}</b></button>
+ {show&&<fieldset disabled={busy}>
+ <p>{t('ملاحظات للمراجعة المهنية فقط. لا تشخيص أو درجة خطورة.','For specialist review only. No diagnosis or risk score.')}</p>
+ {error&&<p role="alert">{error}</p>}
+ {doc&&patientId&&!demo&&<details><summary>{t('إسناد تقييم جديد','Assign new assessment')}</summary>
+ <form onSubmit={e=>{e.preventDefault();const f=e.currentTarget;send({...Object.fromEntries(new FormData(f)),op:'assign',verified:true}).then(ok=>{if(ok){f.reset();f.closest('details')?.removeAttribute('open')}})}}>
+ <p>{t('استخدم بريد الحساب المسجل. لا يُرسل بريد إلكتروني. تظهر المهمة بعد الدخول.','Enter registered account emails. Tasks appear after sign-in. No email is sent.')}</p>
+ {tracks.map(k=><label key={k}>{names[k][i]} {k==='patient'?'*':t('(اختياري)','(optional)')}<input type="email" name={k==='patient'?'guardian':k} required={k==='patient'} autoComplete="off"/></label>)}
+ <label><input required type="checkbox"/> {t('تحققت من هوية ولي الأمر وصحة ربط الحسابات بهذا الطفل.','I verified guardianship and the account assignments for this child.')}</label>
+ <button>{t('إسناد','Assign')}</button></form></details>}
+ {!demo&&<div className="tyline"><small>{doc&&!patientId?t('للإسناد افتح ملف الطفل من المرضى','Assign from the child’s patient record'):t('تُحفظ كل خطوة عند المتابعة','Each step saves on Next')}</small><button onClick={()=>{say('');read()}}>{t('تحديث','Refresh')}</button></div>}
+ {!list.length&&<p>{t('لا توجد مهام متاحة حالياً','No tasks available')}</p>}
+ {list.map(r=>{
+ const s=r.state,expanded=!!demo||active===r.id
+ const sendRow=(a:Action)=>send(a,r)
+ return <article key={r.id}>
+ <button className="tyline" onClick={()=>pick(expanded?'':r.id)} aria-expanded={expanded}>
+ <strong>{mask?r.id.slice(-6):r.label} · {new Date(r.createdAt).toLocaleDateString(ar?'ar':'en')}</strong>
+ <span>{s.closed?t('مغلق','Closed'):s.report?t('تمت المراجعة','Reviewed'):!s.consent?t('بانتظار الموافقة','Awaiting consent'):doc&&ready(s)?t('جاهز للمراجعة','Ready for review'):!doc&&s[role as 'patient']?.submitted?t('تم الإرسال','Submitted'):t('قيد المتابعة','In progress')} {expanded?'−':'+'}</span></button>
+ {expanded&&!s.closed&&<>
+ {(doc||role==='patient')&&<div className="tygrid">{tracks.map(k=>{
+ const part=s[k];if(!part)return null
+ const fraction=part.submitted?100:Math.floor(100*part.answers.length/prompts[k].length)
+ return <div key={k}>{names[k][i]} · {part.submitted?t('مرسل','Sent'):doc||k==='patient'?fraction+'%':t('انتظار','Pending')}
+ {(doc||k==='patient')&&<progress value={fraction} max="100"/>}</div>
+ })}</div>}
+ {role==='patient'&&!s.consent&&<form onSubmit={e=>{e.preventDefault();sendRow({op:'consent',agree:true})}}>
+ <p>{t('المشاركة اختيارية. تُحفظ الإجابات في ملف الطفل ويطّلع الأخصائي على الإجابات المرسلة. قد تُسجّل مدة النشاط والمحاولات والمساعدة. يمكنك إيقاف المشاركة قبل اعتماد التقرير.','Participation is optional. Responses are saved in the child’s record. The specialist reviews submitted responses. Activity time, attempts and assistance may be recorded. You can withdraw before review.')}</p>
+ <label><input type="checkbox" required/>{t(' أنا ولي الأمر المخوّل وأوافق على المسارات الموضحة أعلاه.',' I am authorized and consent to the tracks shown above.')}</label>
+ <button>{t('موافقة وبدء','Agree and begin')}</button></form>}
+ {role==='doctor'?<Review row={mask?{...r,label:r.id.slice(-6)}:r} i={i} send={sendRow}/>:s.consent&&s[role]&&!s[role]?.submitted&&<Respond key={role+r.id+s[role]?.answers.length+!!s[role]?.supervised} role={role} state={s} i={i} send={sendRow}/>}
+ {(doc||role==='patient')&&!s.report&&<button className="tyquiet" onClick={()=>{if(confirm(t('إيقاف المشاركة وإغلاق التقييم؟ تبقى السجلات محفوظة.','Close this assessment? Existing records are retained.')))sendRow({op:'close'})}}>{t('إيقاف المشاركة','End participation')}</button>}
+ </>}
+ </article>
+ })}
+ </fieldset>}
+ </section>
+}
+
+function Respond({role,state,i,send}:{role:'student'|'patient'|'school',state:State,i:number,send:(a:Action)=>void}){
+ const part=state[role]!,n=part.answers.length,t=(a:string,b:string)=>i?b:a
+ const [choice,choose]=useState(''),[tries,inc]=useState(0),[help,setHelp]=useState('none'),[paused,pause]=useState(false)
+ const start=useRef(Date.now()),elapsed=useRef(0)
+ const child=role==='student'
+ if(child&&!part.supervised)return <button onClick={()=>send({op:'supervise',agree:true})}>{t('أنا المشرف البالغ والطفل مستعد للمشاركة','I am supervising and the child agrees to participate')}</button>
+ if(paused)return <button onClick={()=>{start.current=Date.now();pause(false)}}>{t('متابعة','Resume')}</button>
+ const answer=(value:string)=>send({op:'answer',index:n,value,...(child?{seconds:Math.min(86400,Math.max(0,Math.round((elapsed.current+Date.now()-start.current)/1000))),attempts:tries,help}:{})})
+ return <div>
+ {n===prompts[role].length?<><Answers role={role} data={part.answers} i={i}/><button onClick={()=>send({op:'submit'})}>{t('تأكيد وإرسال للأخصائي','Confirm and send to specialist')}</button></>:<>
+ <small dir="ltr">{n+1} / {prompts[role].length}</small>
+ <h3>{prompts[role][n][i]}</h3>
+ {child?<>{n===3&&<div className="typattern" dir="ltr">● ■ ● ?</div>}
+ <div className="tygrid">{options[n].map(x=><button key={x} className="tychoice" aria-pressed={choice===x} onClick={()=>{choose(x);inc(v=>Math.min(v+1,999))}}>{x}</button>)}</div>
+ <label>{t('المساعدة','Assistance')}<select value={help} onChange={e=>setHelp(e.target.value)}>{Object.entries(helpText).map(([v,l])=><option key={v} value={v}>{l[i]}</option>)}</select></label>
+ <button disabled={!choice} onClick={()=>answer(choice)}>{t('التالي','Next')}</button>
+ <button className="tyquiet" onClick={()=>answer('skip')}>{t('تخطّي','Skip')}</button>
+ <button className="tyquiet" onClick={()=>{elapsed.current+=Date.now()-start.current;pause(true)}}>{t('استراحة','Pause')}</button></>:<>
+ <textarea maxLength={1500} aria-label={prompts[role][n][i]} value={choice} onChange={e=>choose(e.target.value)}/>
+ <button disabled={!choice.trim()} onClick={()=>answer(choice)}>{t('حفظ ومتابعة','Save and continue')}</button>
+ <button className="tyquiet" onClick={()=>answer(t('لم ألاحظ','Not observed'))}>{t('لم ألاحظ','Not observed')}</button></>}
+ </>}
+ {!!n&&<button className="tyquiet" onClick={()=>{if(confirm(t('حذف آخر إجابة لإعادتها؟','Remove the last response to repeat it?')))send({op:'back'})}}>{t('إعادة السؤال السابق','Repeat previous question')}</button>}
+ </div>
+}
+function Answers({role,i,data}:{role:'student'|'school'|'patient',i:number,data:Answer[]}){
+ return <div>{data.map((a,n)=><div className="tyanswer" key={n}><small>{prompts[role][n][i]}{role==='student'&&n===3&&<bdi dir="ltr"> ● ■ ● ?</bdi>}</small><strong>{a.value==='skip'&&role==='student'?(i?'Skipped':'تخطّي'):a.value}</strong>
+ {a.help&&<small>{a.seconds} {i?'s':'ث'} · {a.attempts} {i?'selections':'اختيارات'} · {helpText[a.help][i]}</small>}</div>)}</div>
+}
+function Review({row,i,send}:{row:Row,i:number,send:(a:Action)=>void}){
+ const s=row.state,t=(a:string,b:string)=>i?b:a
+ return <div className="tyreview">
+ {s.consent&&<small>{t('موافقة ولي الأمر','Guardian consent')} · {new Date(s.consent).toLocaleString()}</small>}
+ {tracks.map(k=>s[k]?.submitted&&<div key={k}><h3>{names[k][i]} · {new Date(s[k]!.submitted!).toLocaleDateString()}</h3><Answers role={k} i={i} data={s[k]!.answers}/></div>)}
+ {s.report?<><h3>{t('ملاحظات الأخصائي','Specialist observations')}</h3><p>{s.report.notes}</p><h3>{t('خطة الدعم والمتابعة','Support and follow-up')}</h3><p>{s.report.plan}</p>
+ <small>{new Date(s.report.date).toLocaleString()} · {row.id.slice(-6)}</small>
+ <button onClick={e=>{
+ const print=document.createElement('iframe');print.style.cssText='position:fixed;left:-200vw;width:800px';document.body.append(print)
+ const d=print.contentDocument!;d.documentElement.dir=i?'ltr':'rtl';d.body.style.cssText='white-space:pre-wrap;font:16px/1.6 Arial;overflow-wrap:anywhere'
+ const h=d.createElement('h1');h.textContent='طيفا | TAYFA · '+t('ملخص ملاحظات غير تشخيصي','Non-diagnostic review')+' · '+row.label
+ const copy=e.currentTarget.parentElement!.cloneNode(true) as HTMLElement;copy.querySelector('button')?.remove();copy.querySelectorAll('strong,small').forEach(x=>x.style.display='block')
+ d.body.append(h,copy);print.contentWindow!.print();setTimeout(()=>print.remove(),60000)
+ }}>{t('طباعة التقرير','Print report')}</button></>:ready(s)&&<form onSubmit={e=>{e.preventDefault();send({op:'review',...Object.fromEntries(new FormData(e.currentTarget))})}}>
+ <label>{t('ملاحظات الأخصائي','Specialist observations')}<textarea required name="notes" maxLength={1500}/></label>
+ <label>{t('خطة الدعم والمتابعة','Support and follow-up')}<textarea required name="plan" maxLength={1500}/></label>
+ <button>{t('اعتماد التقرير وإغلاق التعديل','Finalize and lock report')}</button></form>}
+ </div>
+}

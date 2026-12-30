@@ -23,7 +23,7 @@ try {
   }
   const hash=await bcrypt.hash(password,10)
   const accounts={}
-  for(const role of ['doctor','patient','monitor','admin','student']){
+  for(const role of ['doctor','patient','monitor','admin','student','school']){
     const email=(role==='doctor'?'sam':role)+'@example.invalid'
     const user=await db.user.create({data:{name:role==='doctor'?'Sam':role,role,email,password:hash}})
     const r=await request('auth/login','',{email,password})
@@ -162,6 +162,42 @@ try {
   await request('patients?id='+record.id,doctor.cookie,undefined,'DELETE',403)
   await request('patients?id='+record.id,admin.cookie,undefined,'DELETE',403)
   console.log('Care permissions and shared record passed')
+  {
+    const teacher=accounts.school
+    const listRemote=async c=>(await request('remote',c)).json()
+    const assign={op:'assign',patientId:record.id,verified:true,guardian:'patient@example.invalid',school:'school@example.invalid',student:'student@example.invalid'}
+    for(const c of [admin,monitor])await request('remote',c.cookie,undefined,'GET',403)
+    await request('patients',teacher.cookie,undefined,'GET',403)
+    await request('remote',student.cookie,assign,'POST',403)
+    await request('remote',doctor.cookie,{...assign,guardian:'school@example.invalid'},'POST',422)
+    const {id:rid}=await (await request('remote',doctor.cookie,assign)).json()
+    let rev=0
+    const act=(c,op,extra={},status=200)=>request('remote',c.cookie,{id:rid,revision:status===200?rev++:rev,op,...extra},'POST',status)
+    assert.equal((await listRemote(teacher.cookie)).length,0)
+    await act(student,'supervise',{agree:true},422)
+    await act(patient,'consent',{agree:true})
+    await act(doctor,'review',{notes:'test',plan:'test'},422)
+    await act(student,'answer',{index:0,value:'🍎'},422)
+    await act(student,'supervise',{agree:true})
+    await request('remote',patient.cookie,{id:rid,op:'answer',revision:0,index:0,value:'stale'},'POST',409)
+    for(const [person,n] of [[patient,6],[teacher,4],[student,6]]){
+      for(let index=0;index<n;index++)await act(person,'answer',{index,value:person===student?'skip':person===teacher?'class':'home',seconds:3,attempts:0,help:'none'})
+      await act(person,'submit')
+      await act(person,'back',{},422)
+    }
+    const schoolView=(await listRemote(teacher.cookie))[0].state
+    assert.deepEqual(schoolView.patient.answers,[])
+    assert.equal(schoolView.student,undefined)
+    assert.equal((await listRemote(doctor.cookie))[0].state.student.answers.length,6)
+    await act(doctor,'review',{notes:'private',plan:'support'})
+    await act(doctor,'review',{notes:'replace',plan:'replace'},422)
+    assert.equal((await listRemote(patient.cookie))[0].state.report,undefined)
+    assert.equal((await listRemote(doctor.cookie))[0].state.report.notes,'private')
+    const second=await (await request('remote',doctor.cookie,assign)).json()
+    await request('remote',patient.cookie,{id:second.id,revision:0,op:'close'})
+    await request('remote',patient.cookie,{id:second.id,revision:1,op:'consent',agree:true},'POST',422)
+    console.log('Remote review isolation, consent, submission, review and withdrawal passed')
+  }
   if(process.env.INTAKE_DEV)await (await import('./layout.mjs')).verifyLayout(origin,accounts)
   await request('auth/logout',patient.cookie,{})
   await request('auth/me',patient.cookie,undefined,'GET',401)
