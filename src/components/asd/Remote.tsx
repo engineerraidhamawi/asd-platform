@@ -1,5 +1,6 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
+import Plan from './Plan'
 import Insights from "./Insights"
 import Activity from "./Activity"
 import {domains,names,tracks,options,prompts,change,ready,visible,type Role,type Row,type State,type Answer} from '@/lib/remote'
@@ -69,6 +70,7 @@ export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar
  <p>{t('المشاركة اختيارية. تُحفظ الإجابات في ملف الطفل ويطّلع الأخصائي على الإجابات المرسلة. قد تُسجّل مدة النشاط والمحاولات والمساعدة. يمكنك إيقاف المشاركة قبل اعتماد التقرير.','Participation is optional. Responses are saved in the child’s record. The specialist reviews submitted responses. Activity time, attempts and assistance may be recorded. You can withdraw before review.')}</p>
  <label><input type="checkbox" required/>{t(' أنا ولي الأمر المخوّل وأوافق على المسارات الموضحة أعلاه.',' I am authorized and consent to the tracks shown above.')}</label>
  <button>{t('موافقة وبدء','Agree and begin')}</button></form>}
+ {(role==='patient'||role==='student')&&<Plan s={s} i={i}/>}
  {role==='patient'&&s.release&&<FamilyRelease s={s} i={i}/>}
  {role==='student'&&s.practice&&<Practice ids={s.practice} i={i}/>}
  {role==='doctor'?<Review row={mask?{...r,label:r.id.slice(-6)}:r} i={i} send={sendRow} prior={demo?.prior} previous={previous(r)}/>:s.consent&&s[role]&&!s[role]?.submitted&&<Respond key={role+r.id+s[role]?.answers.length+!!s[role]?.supervised} role={role} state={s} i={i} send={sendRow}/>}
@@ -126,7 +128,7 @@ function FamilyRelease({s,i,send}:{s:State,i:number,send?:(a:Action)=>void}){
  <h3>{t('تقرير الأسرة المعتمد','Approved family report')}</h3>
  <small>{new Date(s.release.date).toLocaleDateString()}</small>
  <p dir="auto" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{s.release.summary}</p>
- {send?<><p>{s.release.activities.map(n=>domains[n][i]).join(' · ')}</p><button className="tyquiet" onClick={()=>{if(confirm(t('إلغاء إتاحة التقرير والتمارين؟','Remove access to this summary and practice?')))send({op:'unpublish'})}}>{t('إلغاء النشر','Unpublish')}</button></>:<Practice ids={s.release.activities} i={i}/>}
+ {send?<><p>{s.release.activities.map(n=>domains[n][i]).join(' · ')}</p><button className="tyquiet" onClick={()=>{if(confirm(t('إلغاء إتاحة التقرير والتمارين؟','Remove access to this summary and practice?')))send({op:'unpublish'})}}>{t('إلغاء النشر','Unpublish')}</button></>:<Practice ids={Array.from(new Set([...s.release.activities,...(s.sharedGoals??[]).map(g=>g.exercise)]))} i={i}/>}
  </section>
  if(!send)return null
  return <form data-testid="publish" onSubmit={e=>{
@@ -167,5 +169,5 @@ function Review({row,i,send,previous,prior}:{prior?:Answer[],row:Row,i:number,pr
  {s.draft&&<small role="status">{t('آخر حفظ خاص','Last private save')} · {new Date(s.draft.date).toLocaleString()}</small>}
  <button value="draft" className="tyquiet">{t('حفظ مسودة خاصة','Save private draft')}</button>
  <button value="review">{t('اعتماد التقرير وإغلاق التعديل','Finalize and lock report')}</button></form>}
- </div>{s.report&&<FamilyRelease s={s} i={i} send={send}/>}</>
+ </div>{s.report&&<><Plan s={s} i={i} send={send}/><FamilyRelease s={s} i={i} send={send}/></>}</>
 }

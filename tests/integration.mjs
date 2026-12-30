@@ -190,6 +190,8 @@ try {
     assert.equal(schoolView.student,undefined)
     assert.equal((await listRemote(doctor.cookie))[0].state.student.answers.length,12)
     const release={summary:'Family only',activities:[0,3],confirmed:true}
+    const goalData={title:'Request water',exercise:4,weekly:3,trials:5,baseline:1,target:4,due:'2099-01-02'}
+    await act(doctor,'goal',goalData,422)
     await act(doctor,'publish',release,422)
     await act(doctor,'draft',{notes:'Draft only',plan:'hidden'})
     assert.equal((await listRemote(doctor.cookie))[0].state.draft.notes,'Draft only')
@@ -217,12 +219,42 @@ try {
       assert.equal(view.release,undefined)
       assert.equal(view.report,undefined)
     }
+    const approveGoal={index:0,confirmed:true}
+    const checkGoal={index:0,note:'private observation',value:3,due:'2099-01-03'}
+    for(const user of [student,patient,teacher])await act(user,'goal',goalData,422)
+    for(const bad of [{target:6},{baseline:4},{weekly:0},{due:'2099-02-31'},{exercise:12}])await act(doctor,'goal',{...goalData,...bad},422)
+    await act(doctor,'goal',goalData)
+    assert.equal((await listRemote(patient.cookie))[0].state.goals,undefined)
+    await act(doctor,'shareGoal',{index:0},422)
+    await act(patient,'shareGoal',approveGoal,422)
+    await act(doctor,'shareGoal',approveGoal)
+    const homePlan=(await listRemote(patient.cookie))[0].state.sharedGoals[0]
+    assert.equal(homePlan.title,goalData.title)
+    assert.equal(homePlan.baseline,undefined)
+    const schoolPlan=(await listRemote(teacher.cookie))[0].state
+    assert.ok(!schoolPlan.sharedGoals&&!schoolPlan.goals&&!schoolPlan.schedule)
+    const practicePlan=(await listRemote(student.cookie))[0].state
+    assert.deepEqual(practicePlan.schedule,[{exercise:4,weekly:3}])
+    assert.deepEqual(practicePlan.practice,[0,3,4])
+    assert.ok(!practicePlan.goals&&!practicePlan.sharedGoals)
+    await act(student,'followup',checkGoal,422)
+    await act(doctor,'followup',{...checkGoal,value:6},422)
+    await act(doctor,'followup',checkGoal)
+    assert.equal((await listRemote(patient.cookie))[0].state.sharedGoals,undefined)
+    await act(doctor,'shareGoal',approveGoal)
+    assert.ok(!JSON.stringify(await listRemote(patient.cookie)).includes(checkGoal.note))
     await act(patient,'unpublish',{},422)
     await act(doctor,'unpublish')
     assert.equal((await listRemote(student.cookie))[0].state.practice,undefined)
     assert.equal((await listRemote(patient.cookie))[0].state.release,undefined)
     assert.equal((await listRemote(doctor.cookie))[0].state.report.notes,'private')
     console.log('Private drafts, separate release, practice and revocation passed')
+    await act(doctor,'shareGoal',approveGoal,422)
+    await act(doctor,'followup',{...checkGoal,finish:true})
+    await act(doctor,'followup',checkGoal,422)
+    const finished=(await listRemote(doctor.cookie))[0].state.goals[0]
+    assert.ok(finished.closed&&!finished.shared&&finished.reviews.length===2)
+    console.log('Intervention goals, family boundaries and review history passed')
     const second=await (await request('remote',doctor.cookie,assign)).json()
     await request('remote',patient.cookie,{id:second.id,revision:0,op:'close'})
     await request('remote',patient.cookie,{id:second.id,revision:1,op:'consent',agree:true},'POST',422)

@@ -1,7 +1,48 @@
 export type Role='doctor'|'patient'|'student'|'school'
 export type Answer={value:string,seconds?:number,attempts?:number,help?:string}
 export type Track={answers:Answer[],submitted?:string,supervised?:string}
-export type State={patient:Track,student?:Track,school?:Track,consent?:string,closed?:string,reviewed?:boolean,draft?:{notes:string,plan:string,date:string},release?:{summary:string,activities:number[],date:string},practice?:number[],report?:{notes:string,plan:string,date:string}}
+export type Goal={
+ title:string,exercise:number,weekly:number,trials:number,baseline:number,target:number,due:string,
+ shared:boolean,closed:boolean,created:string,
+ reviews:{at:string,value:number,note:string,next:string}[]
+}
+export type SharedGoal=Pick<Goal,'title'|'exercise'|'weekly'|'trials'|'target'|'due'>
+export function riyadhDay(now:string){
+ return new Date(Date.parse(now)+10800000).toISOString().slice(0,10)
+}
+const inRange=(x:unknown,min:number,max:number):x is number=>typeof x==='number'&&Number.isInteger(x)&&x>=min&&x<=max
+function dueDate(x:unknown,now:string):x is string{
+ return typeof x==='string'&&/^\d{4}-\d{2}-\d{2}$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x&&x>=riyadhDay(now)
+}
+function updateGoals(s:State,b:Record<string,unknown>,now:string):State|null{
+ const goals=s.goals??=[]
+ const {title,exercise,weekly,trials,baseline,target,due,index,op,value,note}=b
+ if(op==='goal'){
+  if(goals.length>=50||typeof title!=='string'||!title.trim()||title.length>240||
+    !inRange(exercise,0,options.length-1)||!inRange(weekly,1,7)||!inRange(trials,1,100)||
+    !inRange(baseline,0,trials)||!inRange(target,baseline+1,trials)||!dueDate(due,now))return null
+  goals.push({title:title.trim(),exercise,weekly,trials,baseline,target,due,created:now,shared:false,closed:false,reviews:[]})
+  return s
+ }
+ if(!inRange(index,0,goals.length-1))return null
+ const g=goals[index]
+ if(g.closed)return null
+ if(op==='shareGoal'){
+  if(!s.release||g.shared||b.confirmed!==true||goals.some(x=>x.shared&&x.exercise===g.exercise))return null
+  g.shared=true
+ }else if(op==='hideGoal'&&g.shared)g.shared=false
+ else if(op==='followup'){
+  if(!inRange(value,0,g.trials)||typeof note!=='string'||!note.trim()||note.length>1000||g.reviews.length>=200||
+    (b.finish!==true&&!dueDate(due,now)))return null
+  const next=b.finish===true?'':String(due)
+  g.reviews.push({at:now,value,note:note.trim(),next})
+  g.shared=false
+  if(next)g.due=next
+  else g.closed=true
+ }else return null
+ return s
+}
+export type State={goals?:Goal[],sharedGoals?:SharedGoal[],schedule?:{exercise:number,weekly:number}[],patient:Track,student?:Track,school?:Track,consent?:string,closed?:string,reviewed?:boolean,draft?:{notes:string,plan:string,date:string},release?:{summary:string,activities:number[],date:string},practice?:number[],report?:{notes:string,plan:string,date:string}}
 export type Row={id:string,revision:number,createdAt:string,label:string,state:State}
 export const roles:Role[]=['doctor','patient','student','school']
 export const tracks=['patient','student','school'] as const
@@ -43,7 +84,9 @@ export function visible(s:State,role:Role):State{
  return copy
  }
  const result:State={patient:{answers:[]},consent:s.consent,closed:s.closed}
+ const shared=s.consent&&!s.closed&&s.report&&s.release?s.goals?.filter(g=>g.shared&&!g.closed)??[]:[]
  if(role==='patient'){
+   if(shared.length)result.sharedGoals=shared.map(({title,exercise,weekly,trials,target,due})=>({title,exercise,weekly,trials,target,due}))
    result.patient=s.patient
    if(s.report)result.reviewed=true
    if(s.report&&s.release&&s.consent&&!s.closed)result.release=s.release
@@ -51,7 +94,10 @@ export function visible(s:State,role:Role):State{
  }else if(s.consent&&!s.closed){
    const track=s[role]
    result[role]=track?.submitted?{answers:[],submitted:track.submitted}:track
-   if(role==='student'&&s.report&&s.release)result.practice=s.release.activities
+   if(role==='student'&&s.report&&s.release){
+     result.practice=Array.from(new Set([...s.release.activities,...shared.map(g=>g.exercise)]))
+     if(shared.length)result.schedule=shared.map(({exercise,weekly})=>({exercise,weekly}))
+   }
  }
  return result
 }
@@ -62,7 +108,8 @@ export function change(old:State,role:Role,input:Record<string,unknown>,now:stri
  if(s.closed)return null
  if(s.report){
    if(role!=='doctor'||!s.consent)return null
-   if(op==='unpublish'&&s.release){delete s.release;return s}
+   if(op==='unpublish'&&s.release){delete s.release;s.goals?.forEach(g=>{g.shared=false});return s}
+   if(op==='goal'||op==='shareGoal'||op==='hideGoal'||op==='followup')return updateGoals(s,input,now)
    if(op!=='publish'||s.release||input.confirmed!==true||!valid(input.summary))return null
    const ids=input.activities
    if(!Array.isArray(ids)||ids.length>12||new Set(ids).size!==ids.length||
