@@ -1,4 +1,4 @@
-import {domains,riyadhDay,type State} from '@/lib/remote'
+import {type SharedGoal,domains,riyadhDay,type State} from '@/lib/remote'
 import './plan.css'
 
 type Props={s:State,i:number,send?:(a:Record<string,unknown>)=>void}
@@ -8,11 +8,11 @@ export default function Plan({s,i,send}:Props){
  const today=riyadhDay(new Date().toISOString())
  const weekly=(n:number)=>t(n+' مرات أسبوعياً',n+' times per week')
  if(!send){
-  const list=s.sharedGoals??s.schedule??[]
+  const list:(SharedGoal|{exercise:number,weekly:number,title?:never})[]=s.sharedGoals??s.schedule??[]
   if(!list.length)return null
   return <section className="typlan" data-testid="shared-plan"><h3>{t('خطة الأسبوع','Weekly plan')}</h3>
    {list.map(g=><div className="goalbox" key={g.exercise}><strong>{domains[g.exercise][i]} · {weekly(g.weekly)}</strong>
-   {'title' in g&&<><p dir="auto">{g.title}</p><small>{t('الهدف','Target')} <bdi>{g.target}/{g.trials}</bdi> · {t('المراجعة','Review')} <bdi>{g.due}</bdi></small></>}</div>)}</section>
+   {g.title!==undefined&&<><p dir="auto">{g.title}</p><small>{t('الهدف','Target')} <bdi>{g.target}/{g.trials}</bdi> · {t('المراجعة','Review')} <bdi>{g.due}</bdi></small></>}</div>)}</section>
  }
  const active=goals.filter(g=>!g.closed)
  return <section className="typlan" data-testid="specialist-plan">
