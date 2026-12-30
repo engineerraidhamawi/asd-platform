@@ -14,11 +14,19 @@ export async function GET(req:NextRequest){
  const {id,role}=identity(req)
  if(!id||!roles.includes(role))return fail()
  const patientId=req.nextUrl.searchParams.get('patientId')
- const list=await db.remoteReview.findMany({where:{...filter(id,role),...(patientId&&role==='doctor'?{patientId}:{})},include:{patient:{select}},orderBy:{createdAt:'desc'}})
+ const list=await db.remoteReview.findMany({where:{...filter(id,role),...(patientId&&role==='doctor'?{patientId}:{})},include:{patient:{select:{...select,entries:{where:{kind:{in:['appointment','cancel']}},select:{id:true,kind:true,day:true,level:true,ref:true}}}}},orderBy:{createdAt:'desc'}})
+ const seen=new Set<string>()
  return NextResponse.json(list.filter(current).flatMap(r=>{
  const s:State=JSON.parse(r.state)
  if((role==='student'||role==='school')&&(!s.consent||s.closed))return []
- return [{id:r.id,revision:r.revision,createdAt:r.createdAt,label:role==='doctor'||role==='patient'?r.patient.name:r.id.slice(-6),state:visible(s,role)}]
+ let appointments:string[]|undefined
+ if((role==='doctor'||role==='patient')&&s.consent&&!s.closed&&r.patient.parentId===r.guardianId&&!seen.has(r.patientId)){
+  seen.add(r.patientId)
+  const canceled=new Set(r.patient.entries.filter(e=>e.kind==='cancel').map(e=>e.ref))
+  appointments=r.patient.entries.filter(e=>e.kind==='appointment'&&!canceled.has(e.id))
+   .map(e=>e.day+'T'+e.level+':00+03:00').filter(x=>Date.parse(x)>Date.now()).sort()
+ }
+ return [{appointments,id:r.id,revision:r.revision,createdAt:r.createdAt,label:role==='doctor'||role==='patient'?r.patient.name:r.id.slice(-6),state:visible(s,role)}]
  }),{headers:{'Cache-Control':'private, no-store'}})
 }
 export async function POST(req:NextRequest){

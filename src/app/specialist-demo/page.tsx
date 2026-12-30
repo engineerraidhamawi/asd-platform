@@ -15,6 +15,13 @@ function samples():Row[]{
   row.state.goals=[{title:['طلب الماء · Request water','مطابقة الصور · Match pictures','اتباع التعليمات · Follow instructions','التسلسل · Patterns'][k],exercise:[4,0,1,3][k],weekly:3,trials:5,baseline:1,target:4,due:riyadhDay(at(offset)),shared:false,closed:false,created:date,reviews:values.map((value,j)=>({value,at:at(-25+j*7),note:'متابعة تجريبية · Sample check',next:riyadhDay(at(j===values.length-1?offset:-18+j*7))}))}]
  }else if(k===5)row.state.draft={notes:'مسودة · Draft',plan:'متابعة · Follow-up',date}
  else if(k===6)row.state={patient:{answers:[]}}
+ if(k<3){
+  row.state.release={date:at(-4),summary:'ملخص افتراضي · Example summary',activities:[]}
+  row.state.history=[{kind:'published',at:at(-4)}]
+  if(k>0){row.state.opened=at(-3);row.state.history.push({kind:'opened',at:at(-3)})}
+  if(k===2){row.state.ack=at(-2);row.state.history.push({kind:'acknowledged',at:at(-2)})}
+  if(k===1)row.appointments=[new Date(Date.now()+36000000).toISOString()]
+ }
  return row
  })
 }

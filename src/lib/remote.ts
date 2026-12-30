@@ -42,8 +42,10 @@ function updateGoals(s:State,b:Record<string,unknown>,now:string):State|null{
  }else return null
  return s
 }
-export type State={goals?:Goal[],sharedGoals?:SharedGoal[],schedule?:{exercise:number,weekly:number}[],patient:Track,student?:Track,school?:Track,consent?:string,closed?:string,reviewed?:boolean,draft?:{notes:string,plan:string,date:string},release?:{summary:string,activities:number[],date:string},practice?:number[],report?:{notes:string,plan:string,date:string}}
-export type Row={id:string,revision:number,createdAt:string,label:string,state:State}
+export type Channel='portal'|'whatsapp'|'email'
+export type Notice={kind:'published'|'opened'|'acknowledged'|'withdrawn'|'preference',at:string,channel?:Channel}
+export type State={channel?:Channel,opened?:string,ack?:string,history?:Notice[],goals?:Goal[],sharedGoals?:SharedGoal[],schedule?:{exercise:number,weekly:number}[],patient:Track,student?:Track,school?:Track,consent?:string,closed?:string,reviewed?:boolean,draft?:{notes:string,plan:string,date:string},release?:{summary:string,activities:number[],date:string},practice?:number[],report?:{notes:string,plan:string,date:string}}
+export type Row={appointments?:string[],id:string,revision:number,createdAt:string,label:string,state:State}
 export const roles:Role[]=['doctor','patient','student','school']
 export const tracks=['patient','student','school'] as const
 export const names={doctor:['الأخصائي','Specialist'],patient:['ولي الأمر','Guardian'],student:['الطالب','Student'],school:['المدرسة','School']}
@@ -88,6 +90,10 @@ export function visible(s:State,role:Role):State{
  if(role==='patient'){
    if(shared.length)result.sharedGoals=shared.map(({title,exercise,weekly,trials,target,due})=>({title,exercise,weekly,trials,target,due}))
    result.patient=s.patient
+   if(s.consent&&!s.closed){
+    result.channel=s.channel
+    if(s.release){result.opened=s.opened;result.ack=s.ack}
+   }
    if(s.report)result.reviewed=true
    if(s.report&&s.release&&s.consent&&!s.closed)result.release=s.release
    for(const k of ['student','school'] as const)if(s[k])result[k]={answers:[],submitted:s[k]?.submitted}
@@ -106,14 +112,27 @@ export function change(old:State,role:Role,input:Record<string,unknown>,now:stri
  const s=structuredClone(old),op=input.op
  const valid=(v:unknown):v is string=>typeof v==='string'&&!!v.trim()&&v.length<=1500
  if(s.closed)return null
+ const log=(event:Notice)=>{s.history=[...(s.history??[]),event].slice(-60)}
+ if(role==='patient'&&s.consent){
+   if(op==='preference'){
+    const c=input.channel
+    if((c!=='portal'&&c!=='whatsapp'&&c!=='email')||c===(s.channel??'portal')||(c!=='portal'&&input.optIn!==true))return null
+    s.channel=c;log({kind:'preference',at:now,channel:c});return s
+   }
+   if(s.report&&s.release&&input.releaseDate===s.release.date){
+    if(op==='opened'&&!s.opened){s.opened=now;log({kind:'opened',at:now});return s}
+    if(op==='acknowledge'&&s.opened&&!s.ack){s.ack=now;log({kind:'acknowledged',at:now});return s}
+   }
+ }
  if(s.report){
    if(role!=='doctor'||!s.consent)return null
-   if(op==='unpublish'&&s.release){delete s.release;s.goals?.forEach(g=>{g.shared=false});return s}
+   if(op==='unpublish'&&s.release){log({kind:"withdrawn",at:now});delete s.ack;delete s.opened;delete s.release;s.goals?.forEach(g=>{g.shared=false});return s}
    if(op==='goal'||op==='shareGoal'||op==='hideGoal'||op==='followup')return updateGoals(s,input,now)
    if(op!=='publish'||s.release||input.confirmed!==true||!valid(input.summary))return null
    const ids=input.activities
    if(!Array.isArray(ids)||ids.length>12||new Set(ids).size!==ids.length||
       (ids.length&&!s.student?.submitted)||ids.some(n=>!Number.isInteger(n)||n<0||n>=options.length))return null
+   log({kind:'published',at:now})
    return {...s,release:{summary:input.summary.trim(),activities:ids,date:now}}
  }
  if(op==='close'&&(role==='doctor'||role==='patient'))return {...s,closed:now}

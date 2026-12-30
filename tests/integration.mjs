@@ -210,6 +210,26 @@ try {
     await act(doctor,'publish',release,422)
     const family=(await listRemote(patient.cookie))[0].state
     assert.equal(family.release.summary,release.summary)
+    const receipt={releaseDate:family.release.date}
+    for(const c of [teacher,student,doctor]){
+      await act(c,'opened',receipt,422)
+      await act(c,'preference',{channel:'email',optIn:true},422)
+    }
+    await act(patient,'preference',{channel:'whatsapp'},422)
+    await act(patient,'preference',{channel:'whatsapp',optIn:true})
+    await act(patient,'preference',{channel:'portal'})
+    await act(patient,'acknowledge',receipt,422)
+    await act(patient,'opened',{releaseDate:'wrong'},422)
+    await act(patient,'opened',receipt)
+    await act(patient,'acknowledge',receipt)
+    await act(patient,'acknowledge',receipt,422)
+    const logState=(await listRemote(doctor.cookie))[0].state
+    assert.ok(logState.ack&&logState.opened)
+    assert.equal(logState.history.at(-1).kind,'acknowledged')
+    for(const c of [student,teacher]){
+      const other=(await listRemote(c.cookie))[0].state
+      assert.ok(!other.history&&!other.channel&&!other.ack&&!other.opened)
+    }
     assert.equal(family.report,undefined)
     assert.deepEqual(family.student.answers,[])
     const pupil=(await listRemote(student.cookie))[0].state
@@ -245,6 +265,9 @@ try {
     assert.ok(!JSON.stringify(await listRemote(patient.cookie)).includes(checkGoal.note))
     await act(patient,'unpublish',{},422)
     await act(doctor,'unpublish')
+    await act(patient,'acknowledge',receipt,422)
+    assert.ok(!(await listRemote(patient.cookie))[0].state.ack)
+    console.log('Communication preferences, recipient checks, receipts and withdrawal passed')
     assert.equal((await listRemote(student.cookie))[0].state.practice,undefined)
     assert.equal((await listRemote(patient.cookie))[0].state.release,undefined)
     assert.equal((await listRemote(doctor.cookie))[0].state.report.notes,'private')

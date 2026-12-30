@@ -1,5 +1,6 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
+import {Center,Receipt} from './Communications'
 import Workboard from './Workboard'
 import Plan from './Plan'
 import Insights from "./Insights"
@@ -38,8 +39,9 @@ export default function Remote({role,ar,patientId,mask=false,demo,board=false,sa
  }catch{say(t('تعذر تأكيد الحفظ. حدّث القائمة.','Save unconfirmed. Refresh the list.'))}finally{wait(false)}
  }
  const previous=(r:Row)=>patientId?list.find(x=>x.createdAt<r.createdAt&&x.state.report):undefined
- const count=list.filter(r=>!r.state.closed&&!r.state.report&&(doc?ready(r.state):!r.state[role as 'patient']?.submitted)).length
+ const count=list.filter(r=>!r.state.closed&&(role==='patient'&&r.state.release?!r.state.ack:!r.state.report&&(doc?ready(r.state):!r.state[role as 'patient']?.submitted))).length
  return <>{board&&doc&&<Workboard rows={list} ar={ar} mask={mask} active={active} pick={id=>{pick(id);open(!!id)}}/>}
+ {board&&doc&&<Center i={i} rows={list} mask={mask} pick={id=>{pick(id);open(true)}}/>}
  {board&&error&&!active&&<p role="alert">{error}</p>}
  {(!board||active)&&<section className="tyr" dir={ar?'rtl':'ltr'}>
  {!board&&<button type="button" className="tyhead" aria-expanded={show} onClick={()=>open(!show)}>
@@ -62,7 +64,7 @@ export default function Remote({role,ar,patientId,mask=false,demo,board=false,sa
  return <article key={r.id}>
  <button className="tyline" onClick={()=>pick(expanded?'':r.id)} aria-expanded={expanded}>
  <strong>{mask?r.id.slice(-6):r.label} {doc&&!mask&&<bdi> · {r.id.slice(-6)}</bdi>} · {new Date(r.createdAt).toLocaleDateString(ar?'ar':'en')}</strong>
- <span>{s.closed?t('مغلق','Closed'):s.release?t('تقرير الأسرة متاح','Family report available'):s.practice?.length?t('تمارين جديدة','Practice available'):s.report||s.reviewed?t('تمت المراجعة','Reviewed'):!s.consent?t('بانتظار الموافقة','Awaiting consent'):doc&&ready(s)?t('جاهز للمراجعة','Ready for review'):!doc&&s[role as 'patient']?.submitted?t('تم الإرسال','Submitted'):t('قيد المتابعة','In progress')} {expanded?'−':'+'}</span></button>
+ <span>{s.closed?t('مغلق','Closed'):s.ack?t('تم الاستلام','Acknowledged'):s.release?t('تقرير الأسرة متاح','Family report available'):s.practice?.length?t('تمارين جديدة','Practice available'):s.report||s.reviewed?t('تمت المراجعة','Reviewed'):!s.consent?t('بانتظار الموافقة','Awaiting consent'):doc&&ready(s)?t('جاهز للمراجعة','Ready for review'):!doc&&s[role as 'patient']?.submitted?t('تم الإرسال','Submitted'):t('قيد المتابعة','In progress')} {expanded?'−':'+'}</span></button>
  {expanded&&!s.closed&&<>
  {(doc||role==='patient')&&<div className="tygrid">{tracks.map(k=>{
  const part=s[k];if(!part)return null
@@ -75,7 +77,8 @@ export default function Remote({role,ar,patientId,mask=false,demo,board=false,sa
  <label><input type="checkbox" required/>{t(' أنا ولي الأمر المخوّل وأوافق على المسارات الموضحة أعلاه.',' I am authorized and consent to the tracks shown above.')}</label>
  <button>{t('موافقة وبدء','Agree and begin')}</button></form>}
  {(role==='patient'||role==='student')&&<Plan s={s} i={i}/>}
- {role==='patient'&&s.release&&<FamilyRelease s={s} i={i}/>}
+ {(doc||role==='patient')&&<Receipt key={r.id+(s.channel??'portal')} row={r} i={i} send={doc?undefined:sendRow}/>}
+ {role==='patient'&&s.release&&s.opened&&<FamilyRelease s={s} i={i}/>}
  {role==='student'&&s.practice&&<Practice ids={s.practice} i={i}/>}
  {role==='doctor'?<Review row={mask?{...r,label:r.id.slice(-6)}:r} i={i} send={sendRow} prior={demo?.prior} previous={previous(r)}/>:s.consent&&s[role]&&!s[role]?.submitted&&<Respond key={role+r.id+s[role]?.answers.length+!!s[role]?.supervised} role={role} state={s} i={i} send={sendRow}/>}
  {(doc||role==='patient')&&!s.report&&!s.reviewed&&<button className="tyquiet" onClick={()=>{if(confirm(t('إيقاف المشاركة وإغلاق التقييم؟ تبقى السجلات محفوظة.','Close this assessment? Existing records are retained.')))sendRow({op:'close'})}}>{t('إيقاف المشاركة','End participation')}</button>}
