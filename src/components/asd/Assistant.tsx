@@ -1,3 +1,4 @@
+import {sampleFacts,validPlans} from '@/lib/fictionalSession'
 import {useEffect,useRef,useState} from 'react'
 import {domains,options,type Answer} from '@/lib/remote'
 
@@ -52,6 +53,16 @@ export default function Assistant(props:Props){
   let session:Session|undefined
   const stop=setTimeout(()=>{if(!c.signal.aborted){c.abort();set('local')}},12000)
   try{
+   try{
+    const response=await fetch('/remote-demo/analysis',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(3000)})
+    const data=response.ok?await response.json():null
+    if(c.signal.aborted)return
+    const index=sampleFacts.findIndex(f=>f.j===row.j&&f.seconds===row.seconds&&f.previous===row.previous&&f.choices===row.choices&&f.help===row.help&&f.match===row.match)
+    if(index>=0&&data?.source==='gateway'&&validPlans(data.plans)){
+     choose(data.plans[index]);set('server');return
+    }
+   }catch{/* Offline or missing demo bundle. Keep the local path. */}
+   if(c.signal.aborted)return
    const model=(window as Window & {LanguageModel?:Model}).LanguageModel
    const cfg={expectedInputs:[{type:'text',languages:['en']}],expectedOutputs:[{type:'text',languages:['en']}]}
    if(!model||await model.availability(cfg)!=='available'||c.signal.aborted)throw Error()
@@ -68,8 +79,8 @@ export default function Assistant(props:Props){
  }
  return <div className="tyassistant" data-testid="assistant">
  <div className="inshead"><b>{t('مساعد طيفا','Tayfa assistant')}</b><small>{t('مثال افتراضي فقط','Fictional example only')}</small></div>
- {mode==='idle'?<button type="button" onClick={run}>{t('تحليل الجلسة','Analyze session')}</button>:mode==='busy'?<p role="status">{t('جارٍ التحليل محلياً…','Analyzing locally…')}</p>:<>
- <small role="status" data-testid="method">{mode==='manual'?t('اختيار يدوي','Manual selection'):mode==='model'?t('ترتيب محلي واقتراح من نموذج اللغة على الجهاز','Local ranking and on-device language model suggestion'):t('ترتيب محلي واقتراح بالقواعد دون نموذج لغوي','Local ranking and rule-based suggestion without a language model')}</small>
+ {mode==='idle'?<button type="button" onClick={run}>{t('تحليل الجلسة','Analyze session')}</button>:mode==='busy'?<p role="status">{t('جارٍ تحليل المثال…','Analyzing example…')}</p>:<>
+ <small role="status" data-testid="method">{mode==='server'?t('اقتراح نموذج الخادم · مثال مُعد مسبقاً','Server model · Precomputed example'):mode==='manual'?t('اختيار يدوي','Manual selection'):mode==='model'?t('ترتيب محلي واقتراح من نموذج اللغة على الجهاز','Local ranking and on-device language model suggestion'):t('ترتيب محلي واقتراح بالقواعد دون نموذج لغوي','Local ranking and rule-based suggestion without a language model')}</small>
  <label>{t('الأنشطة مرتبة حسب اختلاف الاستجابة','Activities by response differences')}
  <select value={row.j} onChange={e=>{select(Number(e.target.value));choose(0);set('manual')}}>{rows.map(r=><option key={r.j} value={r.j}>{r.j+1} · {domains[r.j][i]}</option>)}</select></label>
  {mode==='manual'&&<button type="button" onClick={run}>{t('اقتراح متابعة','Suggest follow-up')}</button>}<p data-testid="evidence">{evidence}</p>

@@ -4,7 +4,7 @@ import {domains,options,type Answer} from '@/lib/remote'
 import './insights.css'
 
 // Only fixed-target activities. Shared attention depends on a live cue.
-const targets=['🍎','📘','🙂','■','💧','⭐','🚗','🔵',null,'💧',null,null]
+import {fixedTargets as targets} from '@/lib/fictionalSession'
 function metrics(data:Answer[]){
  const rows=data.map((a,j)=>({...a,j})).filter(a=>a.value!=='skip'&&options[a.j]?.includes(a.value))
  const scored=rows.filter(a=>targets[a.j])
