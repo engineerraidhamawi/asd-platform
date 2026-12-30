@@ -32,6 +32,7 @@ export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar
  const j=await res.json();await read();pick(j.id);return true
  }catch{say(t('تعذر تأكيد الحفظ. حدّث القائمة.','Save unconfirmed. Refresh the list.'))}finally{wait(false)}
  }
+ const previous=(r:Row)=>patientId?list.find(x=>x.createdAt<r.createdAt&&x.state.report):undefined
  const count=list.filter(r=>!r.state.closed&&!r.state.report&&(doc?ready(r.state):!r.state[role as 'patient']?.submitted)).length
  return <section className="tyr" dir={ar?'rtl':'ltr'}>
  <button type="button" className="tyhead" aria-expanded={show} onClick={()=>open(!show)}>
@@ -52,7 +53,7 @@ export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar
  const sendRow=(a:Action)=>send(a,r)
  return <article key={r.id}>
  <button className="tyline" onClick={()=>pick(expanded?'':r.id)} aria-expanded={expanded}>
- <strong>{mask?r.id.slice(-6):r.label} · {new Date(r.createdAt).toLocaleDateString(ar?'ar':'en')}</strong>
+ <strong>{mask?r.id.slice(-6):r.label} {doc&&!mask&&<bdi> · {r.id.slice(-6)}</bdi>} · {new Date(r.createdAt).toLocaleDateString(ar?'ar':'en')}</strong>
  <span>{s.closed?t('مغلق','Closed'):s.report?t('تمت المراجعة','Reviewed'):!s.consent?t('بانتظار الموافقة','Awaiting consent'):doc&&ready(s)?t('جاهز للمراجعة','Ready for review'):!doc&&s[role as 'patient']?.submitted?t('تم الإرسال','Submitted'):t('قيد المتابعة','In progress')} {expanded?'−':'+'}</span></button>
  {expanded&&!s.closed&&<>
  {(doc||role==='patient')&&<div className="tygrid">{tracks.map(k=>{
@@ -65,7 +66,7 @@ export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar
  <p>{t('المشاركة اختيارية. تُحفظ الإجابات في ملف الطفل ويطّلع الأخصائي على الإجابات المرسلة. قد تُسجّل مدة النشاط والمحاولات والمساعدة. يمكنك إيقاف المشاركة قبل اعتماد التقرير.','Participation is optional. Responses are saved in the child’s record. The specialist reviews submitted responses. Activity time, attempts and assistance may be recorded. You can withdraw before review.')}</p>
  <label><input type="checkbox" required/>{t(' أنا ولي الأمر المخوّل وأوافق على المسارات الموضحة أعلاه.',' I am authorized and consent to the tracks shown above.')}</label>
  <button>{t('موافقة وبدء','Agree and begin')}</button></form>}
- {role==='doctor'?<Review row={mask?{...r,label:r.id.slice(-6)}:r} i={i} send={sendRow}/>:s.consent&&s[role]&&!s[role]?.submitted&&<Respond key={role+r.id+s[role]?.answers.length+!!s[role]?.supervised} role={role} state={s} i={i} send={sendRow}/>}
+ {role==='doctor'?<Review row={mask?{...r,label:r.id.slice(-6)}:r} i={i} send={sendRow} previous={previous(r)}/>:s.consent&&s[role]&&!s[role]?.submitted&&<Respond key={role+r.id+s[role]?.answers.length+!!s[role]?.supervised} role={role} state={s} i={i} send={sendRow}/>}
  {(doc||role==='patient')&&!s.report&&<button className="tyquiet" onClick={()=>{if(confirm(t('إيقاف المشاركة وإغلاق التقييم؟ تبقى السجلات محفوظة.','Close this assessment? Existing records are retained.')))sendRow({op:'close'})}}>{t('إيقاف المشاركة','End participation')}</button>}
  </>}
  </article>
@@ -103,18 +104,21 @@ function Answers({role,i,data}:{role:'student'|'school'|'patient',i:number,data:
  return <div>{data.map((a,n)=><div className="tyanswer" key={n}><small>{prompts[role][n][i]}{role==='student'&&n===3&&<bdi dir="ltr"> ● ■ ● ?</bdi>}</small><strong>{a.value==='skip'&&role==='student'?(i?'Skipped':'تخطّي'):a.value}</strong>
  {a.help&&<small>{a.seconds} {i?'s':'ث'} · {a.attempts} {i?'selections':'اختيارات'} · {helpText[a.help][i]}</small>}</div>)}</div>
 }
-function Review({row,i,send}:{row:Row,i:number,send:(a:Action)=>void}){
+function Review({row,i,send,previous}:{row:Row,i:number,previous?:Row,send:(a:Action)=>void}){
  const s=row.state,t=(a:string,b:string)=>i?b:a
  return <div className="tyreview">
  {s.consent&&<small>{t('موافقة ولي الأمر','Guardian consent')} · {new Date(s.consent).toLocaleString()}</small>}
  {tracks.map(k=>s[k]?.submitted&&<div key={k}><h3>{names[k][i]} · {new Date(s[k]!.submitted!).toLocaleDateString()}</h3><Answers role={k} i={i} data={s[k]!.answers}/></div>)}
+ {previous?.state.report&&<details><summary>{t('مقارنة مع التقييم السابق','Compare previous review')} · {new Date(previous.createdAt).toLocaleDateString()}</summary>
+ <p>{previous.state.report.notes}</p><p>{previous.state.report.plan}</p>
+ {tracks.map(k=>previous.state[k]?.submitted&&<div key={k}><h3>{names[k][i]}</h3><Answers role={k} i={i} data={previous.state[k]!.answers}/></div>)}</details>}
  {s.report?<><h3>{t('ملاحظات الأخصائي','Specialist observations')}</h3><p>{s.report.notes}</p><h3>{t('خطة الدعم والمتابعة','Support and follow-up')}</h3><p>{s.report.plan}</p>
  <small>{new Date(s.report.date).toLocaleString()} · {row.id.slice(-6)}</small>
  <button onClick={e=>{
  const print=document.createElement('iframe');print.style.cssText='position:fixed;left:-200vw;width:800px';document.body.append(print)
  const d=print.contentDocument!;d.documentElement.dir=i?'ltr':'rtl';d.body.style.cssText='white-space:pre-wrap;font:16px/1.6 Arial;overflow-wrap:anywhere'
  const h=d.createElement('h1');h.textContent='طيفا | TAYFA · '+t('ملخص ملاحظات غير تشخيصي','Non-diagnostic review')+' · '+row.label
- const copy=e.currentTarget.parentElement!.cloneNode(true) as HTMLElement;copy.querySelector('button')?.remove();copy.querySelectorAll('strong,small').forEach(x=>x.style.display='block')
+ const copy=e.currentTarget.parentElement!.cloneNode(true) as HTMLElement;copy.querySelector('button')?.remove();copy.querySelector('details')?.remove();copy.querySelectorAll<HTMLElement>('strong,small').forEach(x=>x.style.display='block')
  d.body.append(h,copy);print.contentWindow!.print();setTimeout(()=>print.remove(),60000)
  }}>{t('طباعة التقرير','Print report')}</button></>:ready(s)&&<form onSubmit={e=>{e.preventDefault();send({op:'review',...Object.fromEntries(new FormData(e.currentTarget))})}}>
  <label>{t('ملاحظات الأخصائي','Specialist observations')}<textarea required name="notes" maxLength={1500}/></label>

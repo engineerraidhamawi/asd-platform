@@ -65,7 +65,7 @@ export function PatientDetailView(){
     } catch {setError(true)} finally {setBusy(false)}
   }
   if(!patient)return <button onClick={()=>navigate('patients')}>{error?(ar?'تعذر تحميل الملف · العودة':'Record unavailable · Back'):'…'}</button>
-  return <><Remote role="doctor" patientId={patient.id} ar={ar} mask={privacy}/><CareWorkspace key={patient.id} child={patient} start={()=>open()} busy={busy}><div dir={dir} className="space-y-3">
+  return <>{useAppStore.getState().user?.role==='doctor'&&<Remote role="doctor" patientId={patient.id} ar={ar} mask={privacy}/>}<CareWorkspace key={patient.id} child={patient} start={()=>open()} busy={busy}><div dir={dir} className="space-y-3">
     {error && <p role="alert">{ar?'تعذر فتح الجلسة أو لا يوجد ملخص متوافق':'Session unavailable or no compatible summary'}</p>}
     {patient && <>
       {patient.sessions.filter(s=>s.status==='completed').length>=2&&<button className="mx-3 text-teal-700" disabled={busy} onClick={compareLatest}>{ar?'مقارنة آخر استبيانين متوافقين':'Compare latest compatible responses'}</button>}
