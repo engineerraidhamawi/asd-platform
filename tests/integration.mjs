@@ -201,6 +201,17 @@ try {
     assert.equal((await listRemote(doctor.cookie))[0].state.student.answers.length,12)
     const verify=(who,code,status)=>request('remote',who.cookie,{op:'verify',code},'POST',status)
     const release={summary:'Family only',activities:[0,3],confirmed:true}
+    const observation={mode:2,activity:3,seconds:31,note:'Specialist-only observation'}
+    assert.equal((await listRemote(doctor.cookie))[0].profileKey,record.id)
+    for(const who of [teacher,patient,student]){
+      await act(who,'evidence',observation,422)
+      assert.equal((await listRemote(who.cookie))[0].profileKey,undefined)
+    }
+    await act(doctor,'evidence',{...observation,seconds:-1},422)
+    await act(doctor,'evidence',observation)
+    assert.equal((await listRemote(doctor.cookie))[0].state.evidence[0].note,observation.note)
+    for(const who of [teacher,patient,student])assert.equal((await listRemote(who.cookie))[0].state.evidence,undefined)
+    console.log('Specialist profile keys and private evidence access passed')
     const goalData={title:'Request water',exercise:4,weekly:3,trials:5,baseline:1,target:4,due:'2099-01-02'}
     await act(doctor,'goal',goalData,422)
     await act(doctor,'publish',release,422)
@@ -240,6 +251,7 @@ try {
     const familyCode=(await listRemote(patient.cookie))[0].state.familyEdition
     const familyCopy=(await (await verify(patient,familyCode,200)).json()).edition
     assert.equal(familyCopy.body,release.summary)
+    assert.ok(!JSON.stringify(familyCopy).includes(observation.note))
     assert.equal(familyCopy.plan,undefined)
     for(const who of [teacher,student])await verify(who,familyCode,403)
     const logState=(await listRemote(doctor.cookie))[0].state

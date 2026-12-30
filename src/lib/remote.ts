@@ -61,8 +61,10 @@ function issue(s:State,kind:Edition['kind'],at:string){
  if(kind==='family')s.familyEdition=e.id
  return s
 }
-export type State={editions?:Edition[],familyEdition?:string,channel?:Channel,opened?:string,ack?:string,history?:Notice[],goals?:Goal[],sharedGoals?:SharedGoal[],schedule?:{exercise:number,weekly:number}[],patient:Track,student?:Track,school?:Track,consent?:string,closed?:string,reviewed?:boolean,draft?:{notes:string,plan:string,date:string},release?:{summary:string,activities:number[],date:string},practice?:number[],report?:{notes:string,plan:string,date:string}}
-export type Row={appointments?:string[],id:string,revision:number,createdAt:string,label:string,state:State}
+export const modalities=[['التواصل','Communication'],['استجابة صوتية','Audio response'],['اختيار بصري','Visual selection'],['حركة','Movement']]
+export type Evidence={at:string,activity:number,mode:number,seconds:number,note:string}
+export type State={evidence?:Evidence[],editions?:Edition[],familyEdition?:string,channel?:Channel,opened?:string,ack?:string,history?:Notice[],goals?:Goal[],sharedGoals?:SharedGoal[],schedule?:{exercise:number,weekly:number}[],patient:Track,student?:Track,school?:Track,consent?:string,closed?:string,reviewed?:boolean,draft?:{notes:string,plan:string,date:string},release?:{summary:string,activities:number[],date:string},practice?:number[],report?:{notes:string,plan:string,date:string}}
+export type Row={profileKey?:string,appointments?:string[],id:string,revision:number,createdAt:string,label:string,state:State}
 export const roles:Role[]=['doctor','patient','student','school']
 export const tracks=['patient','student','school'] as const
 export const names={doctor:['الأخصائي','Specialist'],patient:['ولي الأمر','Guardian'],student:['الطالب','Student'],school:['المدرسة','School']}
@@ -134,6 +136,14 @@ export function change(old:State,role:Role,input:Record<string,unknown>,now:stri
  const s=structuredClone(old),op=input.op
  const valid=(v:unknown):v is string=>typeof v==='string'&&!!v.trim()&&v.length<=1500
  if(s.closed)return null
+ if(op==='evidence'){
+  const {activity,mode,seconds,note}=input
+  if(role!=='doctor'||!s.consent||!s.student?.submitted||!inRange(activity,0,options.length-1)||
+    !inRange(mode,0,modalities.length-1)||!inRange(seconds,0,86400)||!valid(note)||note.length>400||
+    (s.evidence?.length??0)>=100)return null
+  s.evidence=[...(s.evidence??[]),{at:now,activity,mode,seconds,note:note.trim()}]
+  return s
+ }
  const log=(event:Notice)=>{s.history=[...(s.history??[]),event].slice(-60)}
  if(role==='patient'&&s.consent){
    if(op==='preference'){

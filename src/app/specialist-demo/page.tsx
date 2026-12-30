@@ -39,6 +39,6 @@ export default function SpecialistDemo(){
  <button onClick={()=>toggle(!ar)}>{ar?'English':'العربية'}</button></header>
  <p className="text-sm my-3">{t('بيانات افتراضية فقط. تُمسح التعديلات عند تحديث الصفحة.','Fictional records only. Refresh to reset changes.')}</p>
  {!!rows.length&&<Remote role="doctor" board ar={ar} mask={mask} samples={{rows:rows.map((r,j)=>({...r,label:names[j][ar?0:1]})),update:(id,state)=>set(old=>old.map(r=>r.id===id?{...r,state}:r))}}/>}
- <a className="text-teal-800 underline" href="/remote-demo">{t('تجربة التقييم عن بُعد','Remote assessment tour')}</a>
+ <a className="text-teal-800 underline me-5" href="/intelligence-demo">{t("لوحة التحليل السريري","Clinical intelligence")}</a><a className="text-teal-800 underline" href="/remote-demo">{t('تجربة التقييم عن بُعد','Remote assessment tour')}</a>
  </div></main>
 }

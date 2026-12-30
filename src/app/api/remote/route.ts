@@ -26,7 +26,7 @@ export async function GET(req:NextRequest){
   appointments=r.patient.entries.filter(e=>e.kind==='appointment'&&!canceled.has(e.id))
    .map(e=>e.day+'T'+e.level+':00+03:00').filter(x=>Date.parse(x)>Date.now()).sort()
  }
- return [{appointments,id:r.id,revision:r.revision,createdAt:r.createdAt,label:role==='doctor'||role==='patient'?r.patient.name:r.id.slice(-6),state:visible(s,role)}]
+ return [{profileKey:role==='doctor'?r.patientId:undefined,appointments,id:r.id,revision:r.revision,createdAt:r.createdAt,label:role==='doctor'||role==='patient'?r.patient.name:r.id.slice(-6),state:visible(s,role)}]
  }),{headers:{'Cache-Control':'private, no-store'}})
 }
 export async function POST(req:NextRequest){

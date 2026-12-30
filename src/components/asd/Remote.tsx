@@ -1,6 +1,7 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
 import StudentSession from './StudentSession'
+import Intelligence,{historyFor} from './Intelligence'
 import Reports from './Reports'
 import {Center,Receipt} from './Communications'
 import Workboard from './Workboard'
@@ -40,7 +41,7 @@ export default function Remote({role,ar,patientId,mask=false,demo,board=false,sa
  const j=await res.json();await read();pick(j.id);return true
  }catch{say(t('تعذر تأكيد الحفظ. حدّث القائمة.','Save unconfirmed. Refresh the list.'))}finally{wait(false)}
  }
- const previous=(r:Row)=>patientId?list.find(x=>x.createdAt<r.createdAt&&x.state.report):undefined
+ const previous=(r:Row)=>historyFor(list,r).filter(x=>x.createdAt<r.createdAt&&x.state.report).at(-1)
  const count=list.filter(r=>!r.state.closed&&(role==='patient'&&r.state.release?!r.state.ack:!r.state.report&&(doc?ready(r.state):!r.state[role as 'patient']?.submitted))).length
  return <>{board&&doc&&<Workboard rows={list} ar={ar} mask={mask} active={active} pick={id=>{pick(id);open(!!id)}}/>}
  {board&&doc&&<Center i={i} rows={list} mask={mask} pick={id=>{pick(id);open(true)}}/>}
@@ -69,6 +70,7 @@ export default function Remote({role,ar,patientId,mask=false,demo,board=false,sa
  <strong>{mask?r.id.slice(-6):r.label} {doc&&!mask&&<bdi> · {r.id.slice(-6)}</bdi>} · {new Date(r.createdAt).toLocaleDateString(ar?'ar':'en')}</strong>
  <span>{s.closed?t('مغلق','Closed'):s.ack?t('تم الاستلام','Acknowledged'):s.release?t('تقرير الأسرة متاح','Family report available'):s.practice?.length?t('تمارين جديدة','Practice available'):s.report||s.reviewed?t('تمت المراجعة','Reviewed'):!s.consent?t('بانتظار الموافقة','Awaiting consent'):doc&&ready(s)?t('جاهز للمراجعة','Ready for review'):!doc&&s[role as 'patient']?.submitted?t('تم الإرسال','Submitted'):t('قيد المتابعة','In progress')} {expanded?'−':'+'}</span></button>
  {expanded&&!s.closed&&<>
+ {doc&&!demo&&s.consent&&<Intelligence row={r} rows={list} i={i} mask={mask} send={sendRow}/>}
  {(doc||role==='patient')&&<div className="tygrid">{tracks.map(k=>{
  const part=s[k];if(!part)return null
  const fraction=part.submitted?100:Math.floor(100*part.answers.length/prompts[k].length)
