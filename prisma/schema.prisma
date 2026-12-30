@@ -25,6 +25,7 @@ model User {
 }
 
 model Patient {
+  reviews RemoteReview[]
   id          String     @id @default(cuid())
   name        String
   age         Int
@@ -143,4 +144,21 @@ model TrainingTask {
   tutor User @relation("Tutor",fields:[tutorId],references:[id],onDelete:Restrict)
   @@unique([learnerId,lesson])
   @@index([tutorId])
+}
+
+model RemoteReview {
+ id String @id @default(cuid())
+ patientId String
+ specialistId String
+ guardianId String
+ studentId String?
+ schoolId String?
+ revision Int @default(0)
+ state String
+ createdAt DateTime @default(now())
+ patient Patient @relation(fields:[patientId],references:[id],onDelete:Restrict)
+ @@index([specialistId])
+ @@index([guardianId])
+ @@index([studentId])
+ @@index([schoolId])
 }

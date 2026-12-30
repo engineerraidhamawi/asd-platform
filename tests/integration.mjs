@@ -23,7 +23,7 @@ try {
   }
   const hash=await bcrypt.hash(password,10)
   const accounts={}
-  for(const role of ['doctor','patient','monitor','admin','student']){
+  for(const role of ['doctor','patient','monitor','admin','student','school']){
     const email=(role==='doctor'?'sam':role)+'@example.invalid'
     const user=await db.user.create({data:{name:role==='doctor'?'Sam':role,role,email,password:hash}})
     const r=await request('auth/login','',{email,password})
@@ -162,6 +162,167 @@ try {
   await request('patients?id='+record.id,doctor.cookie,undefined,'DELETE',403)
   await request('patients?id='+record.id,admin.cookie,undefined,'DELETE',403)
   console.log('Care permissions and shared record passed')
+  {
+    const teacher=accounts.school
+    const listRemote=async c=>(await request('remote',c)).json()
+    const assign={op:'assign',patientId:record.id,verified:true,guardian:'patient@example.invalid',school:'school@example.invalid',student:'student@example.invalid'}
+    for(const c of [admin,monitor])await request('remote',c.cookie,undefined,'GET',403)
+    await request('patients',teacher.cookie,undefined,'GET',403)
+    await request('remote',student.cookie,assign,'POST',403)
+    await request('remote',doctor.cookie,{...assign,guardian:'school@example.invalid'},'POST',422)
+    const {id:rid}=await (await request('remote',doctor.cookie,assign)).json()
+    let rev=0
+    const act=(c,op,extra={},status=200)=>request('remote',c.cookie,{id:rid,revision:status===200?rev++:rev,op,...extra},'POST',status)
+    assert.equal((await listRemote(teacher.cookie)).length,0)
+    await act(student,'supervise',{agree:true},422)
+    await act(patient,'consent',{agree:true})
+    await act(doctor,'review',{notes:'test',plan:'test'},422)
+    await act(student,'answer',{index:0,value:'🍎'},422)
+    await act(student,'supervise',{agree:true,band:'invalid'},422)
+    await act(student,'supervise',{agree:true,band:'4-6'})
+    const checkpoint={index:0,value:'🍎',seconds:4,attempts:1,help:'hint',quiet:true}
+    await act(patient,'checkpoint',checkpoint,422)
+    await act(student,'checkpoint',{...checkpoint,index:1},422)
+    await act(student,'checkpoint',checkpoint)
+    const resumed=(await listRemote(student.cookie))[0].state.student
+    assert.equal(resumed.pending.value,'🍎')
+    assert.ok(resumed.quiet&&resumed.band==='4-6'&&resumed.answers.length===0)
+    for(const c of [patient,teacher,doctor])assert.equal((await listRemote(c.cookie))[0].state.student?.pending,undefined)
+    console.log('Student checkpoint, pacing and draft isolation passed')
+    await request('remote',patient.cookie,{id:rid,op:'answer',revision:0,index:0,value:'stale'},'POST',409)
+    for(const [person,n] of [[patient,6],[teacher,4],[student,12]]){
+      for(let index=0;index<n;index++)await act(person,'answer',{index,value:person===student?'skip':person===teacher?'class':'home',seconds:3,attempts:0,help:'none'})
+      await act(person,'submit')
+      await act(person,'back',{},422)
+    }
+    const schoolView=(await listRemote(teacher.cookie))[0].state
+    assert.deepEqual(schoolView.patient.answers,[])
+    assert.equal(schoolView.student,undefined)
+    assert.equal((await listRemote(doctor.cookie))[0].state.student.answers.length,12)
+    const verify=(who,code,status)=>request('remote',who.cookie,{op:'verify',code},'POST',status)
+    const release={summary:'Family only',activities:[0,3],confirmed:true}
+    const observation={mode:2,activity:3,seconds:31,note:'Specialist-only observation'}
+    assert.equal((await listRemote(doctor.cookie))[0].profileKey,record.id)
+    for(const who of [teacher,patient,student]){
+      await act(who,'evidence',observation,422)
+      assert.equal((await listRemote(who.cookie))[0].profileKey,undefined)
+    }
+    await act(doctor,'evidence',{...observation,seconds:-1},422)
+    await act(doctor,'evidence',observation)
+    assert.equal((await listRemote(doctor.cookie))[0].state.evidence[0].note,observation.note)
+    for(const who of [teacher,patient,student])assert.equal((await listRemote(who.cookie))[0].state.evidence,undefined)
+    console.log('Specialist profile keys and private evidence access passed')
+    const goalData={title:'Request water',exercise:4,weekly:3,trials:5,baseline:1,target:4,due:'2099-01-02'}
+    await act(doctor,'goal',goalData,422)
+    await act(doctor,'publish',release,422)
+    await act(doctor,'draft',{notes:'Draft only',plan:'hidden'})
+    assert.equal((await listRemote(doctor.cookie))[0].state.draft.notes,'Draft only')
+    for(const c of [patient,teacher,student]){
+      assert.equal((await listRemote(c.cookie))[0].state.draft,undefined)
+      await act(c,'draft',{notes:'replace',plan:'replace'},422)
+    }
+    await act(doctor,'review',{notes:'private',plan:'support'})
+    await act(doctor,'review',{notes:'replace',plan:'replace'},422)
+    assert.equal((await listRemote(patient.cookie))[0].state.report,undefined)
+    assert.equal((await listRemote(doctor.cookie))[0].state.report.notes,'private')
+    const clinicalCode=(await listRemote(doctor.cookie))[0].state.editions[0].id
+    assert.equal((await (await verify(doctor,clinicalCode,200)).json()).edition.body,'private')
+    for(const who of [patient,student,teacher,admin])await verify(who,clinicalCode,403)
+    for(const c of [patient,teacher,student])await act(c,'publish',release,422)
+    await act(doctor,'publish',{...release,confirmed:false},422)
+    await act(doctor,'publish',{...release,activities:[12]},422)
+    await act(doctor,'publish',release)
+    await act(doctor,'publish',release,422)
+    const family=(await listRemote(patient.cookie))[0].state
+    assert.equal(family.release.summary,release.summary)
+    const receipt={releaseDate:family.release.date}
+    for(const c of [teacher,student,doctor]){
+      await act(c,'opened',receipt,422)
+      await act(c,'preference',{channel:'email',optIn:true},422)
+    }
+    await act(patient,'preference',{channel:'whatsapp'},422)
+    await act(patient,'preference',{channel:'whatsapp',optIn:true})
+    await act(patient,'preference',{channel:'portal'})
+    await act(patient,'acknowledge',receipt,422)
+    await act(patient,'opened',{releaseDate:'wrong'},422)
+    await act(patient,'opened',receipt)
+    await act(patient,'acknowledge',receipt)
+    await act(patient,'acknowledge',receipt,422)
+    const familyCode=(await listRemote(patient.cookie))[0].state.familyEdition
+    const familyCopy=(await (await verify(patient,familyCode,200)).json()).edition
+    assert.equal(familyCopy.body,release.summary)
+    assert.ok(!JSON.stringify(familyCopy).includes(observation.note))
+    assert.equal(familyCopy.plan,undefined)
+    for(const who of [teacher,student])await verify(who,familyCode,403)
+    const logState=(await listRemote(doctor.cookie))[0].state
+    assert.ok(logState.ack&&logState.opened)
+    assert.equal(logState.history.at(-1).kind,'acknowledged')
+    for(const c of [student,teacher]){
+      const other=(await listRemote(c.cookie))[0].state
+      assert.ok(!other.history&&!other.channel&&!other.ack&&!other.opened)
+    }
+    assert.equal(family.report,undefined)
+    assert.deepEqual(family.student.answers,[])
+    const pupil=(await listRemote(student.cookie))[0].state
+    assert.deepEqual(pupil.practice,[0,3])
+    assert.deepEqual(pupil.student.answers,[])
+    for(const view of [pupil,(await listRemote(teacher.cookie))[0].state]){
+      assert.equal(view.release,undefined)
+      assert.equal(view.report,undefined)
+    }
+    const approveGoal={index:0,confirmed:true}
+    const checkGoal={index:0,note:'private observation',value:3,due:'2099-01-03'}
+    for(const user of [student,patient,teacher])await act(user,'goal',goalData,422)
+    for(const bad of [{target:6},{baseline:4},{weekly:0},{due:'2099-02-31'},{exercise:12}])await act(doctor,'goal',{...goalData,...bad},422)
+    await act(doctor,'goal',goalData)
+    assert.equal((await listRemote(patient.cookie))[0].state.goals,undefined)
+    await act(doctor,'shareGoal',{index:0},422)
+    await act(patient,'shareGoal',approveGoal,422)
+    await act(doctor,'shareGoal',approveGoal)
+    await verify(patient,familyCode,403)
+    await act(doctor,'issueClinical',{confirmed:true})
+    await verify(doctor,clinicalCode,403)
+    const homePlan=(await listRemote(patient.cookie))[0].state.sharedGoals[0]
+    assert.equal(homePlan.title,goalData.title)
+    assert.equal(homePlan.baseline,undefined)
+    const schoolPlan=(await listRemote(teacher.cookie))[0].state
+    assert.ok(!schoolPlan.sharedGoals&&!schoolPlan.goals&&!schoolPlan.schedule)
+    const practicePlan=(await listRemote(student.cookie))[0].state
+    assert.deepEqual(practicePlan.schedule,[{exercise:4,weekly:3}])
+    assert.deepEqual(practicePlan.practice,[0,3,4])
+    assert.ok(!practicePlan.goals&&!practicePlan.sharedGoals)
+    await act(student,'followup',checkGoal,422)
+    await act(doctor,'followup',{...checkGoal,value:6},422)
+    await act(doctor,'followup',checkGoal)
+    assert.equal((await listRemote(patient.cookie))[0].state.sharedGoals,undefined)
+    await act(doctor,'shareGoal',approveGoal)
+    assert.ok(!JSON.stringify(await listRemote(patient.cookie)).includes(checkGoal.note))
+    await act(patient,'unpublish',{},422)
+    const finalCode=(await listRemote(patient.cookie))[0].state.familyEdition
+    const sharedEdition=(await (await verify(patient,finalCode,200)).json()).edition
+    assert.equal(sharedEdition.goals[0].values,undefined)
+    assert.equal(sharedEdition.goals[0].baseline,undefined)
+    await act(doctor,'unpublish')
+    await verify(patient,finalCode,403)
+    console.log('Report versions, verification and audience isolation passed')
+    await act(patient,'acknowledge',receipt,422)
+    assert.ok(!(await listRemote(patient.cookie))[0].state.ack)
+    console.log('Communication preferences, recipient checks, receipts and withdrawal passed')
+    assert.equal((await listRemote(student.cookie))[0].state.practice,undefined)
+    assert.equal((await listRemote(patient.cookie))[0].state.release,undefined)
+    assert.equal((await listRemote(doctor.cookie))[0].state.report.notes,'private')
+    console.log('Private drafts, separate release, practice and revocation passed')
+    await act(doctor,'shareGoal',approveGoal,422)
+    await act(doctor,'followup',{...checkGoal,finish:true})
+    await act(doctor,'followup',checkGoal,422)
+    const finished=(await listRemote(doctor.cookie))[0].state.goals[0]
+    assert.ok(finished.closed&&!finished.shared&&finished.reviews.length===2)
+    console.log('Intervention goals, family boundaries and review history passed')
+    const second=await (await request('remote',doctor.cookie,assign)).json()
+    await request('remote',patient.cookie,{id:second.id,revision:0,op:'close'})
+    await request('remote',patient.cookie,{id:second.id,revision:1,op:'consent',agree:true},'POST',422)
+    console.log('Remote review isolation, consent, submission, review and withdrawal passed')
+  }
   if(process.env.INTAKE_DEV)await (await import('./layout.mjs')).verifyLayout(origin,accounts)
   await request('auth/logout',patient.cookie,{})
   await request('auth/me',patient.cookie,undefined,'GET',401)

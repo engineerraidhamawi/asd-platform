@@ -1,0 +1,13 @@
+.tyins{border:1px solid #bddee0;border-radius:14px;background:#f3fbfa;padding:14px;margin:12px 0;color:#16384a;font-size:14px}
+.tyins .inshead,.tyins .insrow>div>div{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tyins .insstats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(116px,100%),1fr));gap:7px;margin:10px 0}
+.tyins .insstats>div{background:white;border-radius:9px;padding:8px 12px}
+.tyins small{display:block;color:#405f70;font-size:13px}
+.tyins bdi{font-size:21px;font-weight:700;color:#07685e}
+.tyins .instrend{background:#dff4ef;padding:8px;border-radius:8px}
+.tyins .insrow{display:grid;grid-template-columns:1fr 1.4fr 1fr;gap:8px;align-items:center;border-top:1px solid #d5e6e9;padding:7px 0}
+.tyins .insrow>div>div{flex-wrap:nowrap;white-space:nowrap;font-size:12px}
+.tyins i{height:6px;border-radius:6px;background:#098478;max-width:65%}
+.tyins summary{cursor:pointer;font-weight:700;padding:8px 0}
+@media(max-width:560px){.tyins .insrow{grid-template-columns:1fr 1fr}.tyins .insrow small{grid-column:1/-1}}
+.tyassistant{margin:10px 0;padding:14px;border:1px solid #bad6dc;background:white;border-radius:12px;line-height:1.6}.tyassistant select{display:block;width:100%;min-width:0;padding:7px;border:1px solid #a9cacf;border-radius:8px;color:#164154;background:#f4fffe}.tyassistant p{margin:8px 0}.tyassistant button{margin:6px 0;margin-inline-end:6px}

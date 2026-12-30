@@ -3,7 +3,7 @@ import {useState,useEffect} from 'react'
 import {useLanguage} from '@/hooks/useLanguage'
 import {useAppStore} from '@/store/useAppStore'
 type Account={id:string,name:string,email:string,role:string}
-const roles:Record<string,string>={doctor:'أخصائي',patient:'ولي أمر',student:'طالب',monitor:'مراقب',admin:'مسؤول'}
+const roles:Record<string,string>={doctor:'أخصائي',patient:'ولي أمر',student:'طالب',school:'مدرسة',monitor:'مراقب',admin:'مسؤول'}
 export function AdminUsersView(){
  const {lang}=useLanguage(),me=useAppStore(s=>s.user)
  const t=(e:string,a:string)=>lang==='ar'?a:e

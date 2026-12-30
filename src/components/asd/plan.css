@@ -1,0 +1,9 @@
+.typlan{background:#f1faf8;color:#17364a;padding:14px;border:1px solid #c1e1dc;border-radius:14px;margin:12px 0;overflow-wrap:anywhere}
+.typlan .goalbox{background:white;border:1px solid #d5e5ea;padding:12px;border-radius:10px;margin-top:8px}
+.typlan .goalstats,.typlan .goalgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(150px,100%),1fr));gap:10px;margin:10px 0;font-size:14px}
+.typlan .goalstats span{background:#fff;padding:8px;border-radius:8px}
+.typlan .goalstats b{font-size:19px;color:#087569}
+.typlan progress{width:100%;display:block;accent-color:#087569}
+.typlan summary{cursor:pointer;color:#00665f;font-weight:700;padding:8px 0}
+.typlan select,.typlan input:not([type=checkbox]){background:white;border:1px solid #bad2d9;border-radius:8px;width:100%;min-width:0;padding:7px;display:block}
+.typlan label{min-width:0}.typlan small{display:block;color:#385663}
