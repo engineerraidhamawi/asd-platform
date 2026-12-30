@@ -1,3 +1,4 @@
+import Assistant from './Assistant'
 import {useState} from 'react'
 import {domains,options,type Answer} from '@/lib/remote'
 import './insights.css'
@@ -42,6 +43,7 @@ export default function Insights({answers,prior,i,insert,sample}:{answers:Answer
  {paired.some(x=>x.j===j)&&<div><i style={{background:'#96a9b9',width:100*(prior?.[j].seconds||0)/max+'%'}}/>{prior?.[j].seconds}{s}</div>}</div>
  <small>{a.attempts??'—'} {t('اختيار','selections')} · {a.help==='hint'?t('تلميح','Hint'):a.help==='assisted'?t('مساعدة','Assisted'):a.help==='none'?t('مستقل','Unaided'):'—'}</small></div>)}
  {!answers.some(flagged)&&focus&&<p>{t('لا توجد عناصر للمراجعة','No flagged activities')}</p>}</details>
+ {sample&&prior&&insert&&<Assistant key={i} answers={answers} prior={prior} targets={targets} i={i} insert={insert}/>}
  {insert&&<><details><summary>{t('مسودة آلية للمراجعة','Rule-based draft for review')}</summary><p>{summary}</p><p>{plan}</p>
  <button type="button" data-testid="draft" onClick={()=>insert(summary,plan)}>{t('تعبئة الحقول الفارغة','Fill empty fields')}</button></details></>}
  </section>
