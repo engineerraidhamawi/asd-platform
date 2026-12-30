@@ -54,7 +54,7 @@ export default function Assistant(props:Props){
   const stop=setTimeout(()=>{if(!c.signal.aborted){c.abort();set('local')}},12000)
   try{
    try{
-    const response=await fetch('/remote-demo/analysis',{credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(3000)})
+    const response=await fetch('/remote-demo/analysis',{credentials:'same-origin',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(3000)})
     const data=response.ok?await response.json():null
     if(c.signal.aborted)return
     const index=sampleFacts.findIndex(f=>f.j===row.j&&f.seconds===row.seconds&&f.previous===row.previous&&f.choices===row.choices&&f.help===row.help&&f.match===row.match)
