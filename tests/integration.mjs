@@ -189,10 +189,40 @@ try {
     assert.deepEqual(schoolView.patient.answers,[])
     assert.equal(schoolView.student,undefined)
     assert.equal((await listRemote(doctor.cookie))[0].state.student.answers.length,12)
+    const release={summary:'Family only',activities:[0,3],confirmed:true}
+    await act(doctor,'publish',release,422)
+    await act(doctor,'draft',{notes:'Draft only',plan:'hidden'})
+    assert.equal((await listRemote(doctor.cookie))[0].state.draft.notes,'Draft only')
+    for(const c of [patient,teacher,student]){
+      assert.equal((await listRemote(c.cookie))[0].state.draft,undefined)
+      await act(c,'draft',{notes:'replace',plan:'replace'},422)
+    }
     await act(doctor,'review',{notes:'private',plan:'support'})
     await act(doctor,'review',{notes:'replace',plan:'replace'},422)
     assert.equal((await listRemote(patient.cookie))[0].state.report,undefined)
     assert.equal((await listRemote(doctor.cookie))[0].state.report.notes,'private')
+    for(const c of [patient,teacher,student])await act(c,'publish',release,422)
+    await act(doctor,'publish',{...release,confirmed:false},422)
+    await act(doctor,'publish',{...release,activities:[12]},422)
+    await act(doctor,'publish',release)
+    await act(doctor,'publish',release,422)
+    const family=(await listRemote(patient.cookie))[0].state
+    assert.equal(family.release.summary,release.summary)
+    assert.equal(family.report,undefined)
+    assert.deepEqual(family.student.answers,[])
+    const pupil=(await listRemote(student.cookie))[0].state
+    assert.deepEqual(pupil.practice,[0,3])
+    assert.deepEqual(pupil.student.answers,[])
+    for(const view of [pupil,(await listRemote(teacher.cookie))[0].state]){
+      assert.equal(view.release,undefined)
+      assert.equal(view.report,undefined)
+    }
+    await act(patient,'unpublish',{},422)
+    await act(doctor,'unpublish')
+    assert.equal((await listRemote(student.cookie))[0].state.practice,undefined)
+    assert.equal((await listRemote(patient.cookie))[0].state.release,undefined)
+    assert.equal((await listRemote(doctor.cookie))[0].state.report.notes,'private')
+    console.log('Private drafts, separate release, practice and revocation passed')
     const second=await (await request('remote',doctor.cookie,assign)).json()
     await request('remote',patient.cookie,{id:second.id,revision:0,op:'close'})
     await request('remote',patient.cookie,{id:second.id,revision:1,op:'consent',agree:true},'POST',422)

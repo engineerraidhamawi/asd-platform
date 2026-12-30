@@ -2,7 +2,7 @@
 import {useEffect,useState,useRef} from 'react'
 import Insights from "./Insights"
 import Activity from "./Activity"
-import {names,tracks,options,prompts,change,ready,visible,type Role,type Row,type State,type Answer} from '@/lib/remote'
+import {domains,names,tracks,options,prompts,change,ready,visible,type Role,type Row,type State,type Answer} from '@/lib/remote'
 import './remote.css'
 type Action=Record<string,unknown>
 const helpText:Record<string,string[]>={none:['مستقل','Independent'],hint:['تلميح','Prompt'],assisted:['مساعدة','Assisted']}
@@ -57,7 +57,7 @@ export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar
  return <article key={r.id}>
  <button className="tyline" onClick={()=>pick(expanded?'':r.id)} aria-expanded={expanded}>
  <strong>{mask?r.id.slice(-6):r.label} {doc&&!mask&&<bdi> · {r.id.slice(-6)}</bdi>} · {new Date(r.createdAt).toLocaleDateString(ar?'ar':'en')}</strong>
- <span>{s.closed?t('مغلق','Closed'):s.report?t('تمت المراجعة','Reviewed'):!s.consent?t('بانتظار الموافقة','Awaiting consent'):doc&&ready(s)?t('جاهز للمراجعة','Ready for review'):!doc&&s[role as 'patient']?.submitted?t('تم الإرسال','Submitted'):t('قيد المتابعة','In progress')} {expanded?'−':'+'}</span></button>
+ <span>{s.closed?t('مغلق','Closed'):s.release?t('تقرير الأسرة متاح','Family report available'):s.practice?.length?t('تمارين جديدة','Practice available'):s.report||s.reviewed?t('تمت المراجعة','Reviewed'):!s.consent?t('بانتظار الموافقة','Awaiting consent'):doc&&ready(s)?t('جاهز للمراجعة','Ready for review'):!doc&&s[role as 'patient']?.submitted?t('تم الإرسال','Submitted'):t('قيد المتابعة','In progress')} {expanded?'−':'+'}</span></button>
  {expanded&&!s.closed&&<>
  {(doc||role==='patient')&&<div className="tygrid">{tracks.map(k=>{
  const part=s[k];if(!part)return null
@@ -69,8 +69,10 @@ export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar
  <p>{t('المشاركة اختيارية. تُحفظ الإجابات في ملف الطفل ويطّلع الأخصائي على الإجابات المرسلة. قد تُسجّل مدة النشاط والمحاولات والمساعدة. يمكنك إيقاف المشاركة قبل اعتماد التقرير.','Participation is optional. Responses are saved in the child’s record. The specialist reviews submitted responses. Activity time, attempts and assistance may be recorded. You can withdraw before review.')}</p>
  <label><input type="checkbox" required/>{t(' أنا ولي الأمر المخوّل وأوافق على المسارات الموضحة أعلاه.',' I am authorized and consent to the tracks shown above.')}</label>
  <button>{t('موافقة وبدء','Agree and begin')}</button></form>}
+ {role==='patient'&&s.release&&<FamilyRelease s={s} i={i}/>}
+ {role==='student'&&s.practice&&<Practice ids={s.practice} i={i}/>}
  {role==='doctor'?<Review row={mask?{...r,label:r.id.slice(-6)}:r} i={i} send={sendRow} prior={demo?.prior} previous={previous(r)}/>:s.consent&&s[role]&&!s[role]?.submitted&&<Respond key={role+r.id+s[role]?.answers.length+!!s[role]?.supervised} role={role} state={s} i={i} send={sendRow}/>}
- {(doc||role==='patient')&&!s.report&&<button className="tyquiet" onClick={()=>{if(confirm(t('إيقاف المشاركة وإغلاق التقييم؟ تبقى السجلات محفوظة.','Close this assessment? Existing records are retained.')))sendRow({op:'close'})}}>{t('إيقاف المشاركة','End participation')}</button>}
+ {(doc||role==='patient')&&!s.report&&!s.reviewed&&<button className="tyquiet" onClick={()=>{if(confirm(t('إيقاف المشاركة وإغلاق التقييم؟ تبقى السجلات محفوظة.','Close this assessment? Existing records are retained.')))sendRow({op:'close'})}}>{t('إيقاف المشاركة','End participation')}</button>}
  </>}
  </article>
  })}
@@ -106,10 +108,45 @@ function Answers({role,i,data}:{role:'student'|'school'|'patient',i:number,data:
  return <div>{data.map((a,n)=><div className="tyanswer" key={n}><small>{prompts[role][n][i]}{role==='student'&&n===3&&<bdi dir="ltr"> ● ■ ● ?</bdi>}</small><strong>{a.value==='skip'&&role==='student'?(i?'Skipped':'تخطّي'):a.value}</strong>
  {a.help&&<small>{a.seconds} {i?'s':'ث'} · {a.attempts} {i?'selections':'اختيارات'} · {helpText[a.help][i]}</small>}</div>)}</div>
 }
+function Practice({ids,i}:{ids:number[],i:number}){
+ const [active,pick]=useState<number|null>(null),[choice,choose]=useState('')
+ const t=(a:string,b:string)=>i?b:a
+ if(!ids.length)return null
+ return <section data-testid="practice">
+ <h3>{t('تمارين الأخصائي','Assigned practice')}</h3>
+ <small>{t('تدرّب مع المشرف. لا تُحفظ إجابات التدريب.','Practice with an adult. Practice responses are not saved.')}</small>
+ <div className="tyline">{ids.map(n=><button type="button" key={n} aria-pressed={active===n} onClick={()=>{pick(n===active?null:n);choose('')}}>{domains[n][i]}</button>)}</div>
+ {active!==null&&ids.includes(active)&&<div><h3>{prompts.student[active][i]}</h3><Activity key={active} n={active} i={i} value={choice} select={choose}/></div>}
+ </section>
+}
+
+function FamilyRelease({s,i,send}:{s:State,i:number,send?:(a:Action)=>void}){
+ const t=(a:string,b:string)=>i?b:a
+ if(s.release)return <section data-testid="family-release">
+ <h3>{t('تقرير الأسرة المعتمد','Approved family report')}</h3>
+ <small>{new Date(s.release.date).toLocaleDateString()}</small>
+ <p dir="auto" style={{whiteSpace:'pre-wrap',overflowWrap:'anywhere'}}>{s.release.summary}</p>
+ {send?<><p>{s.release.activities.map(n=>domains[n][i]).join(' · ')}</p><button className="tyquiet" onClick={()=>{if(confirm(t('إلغاء إتاحة التقرير والتمارين؟','Remove access to this summary and practice?')))send({op:'unpublish'})}}>{t('إلغاء النشر','Unpublish')}</button></>:<Practice ids={s.release.activities} i={i}/>}
+ </section>
+ if(!send)return null
+ return <form data-testid="publish" onSubmit={e=>{
+ e.preventDefault()
+ const data=new FormData(e.currentTarget)
+ send({op:'publish',summary:data.get('summary'),activities:data.getAll('practice').map(Number),confirmed:data.has('confirmed')})
+ }}>
+ <h3>{t('مشاركة منفصلة مع الأسرة','Share separately with family')}</h3>
+ <p>{t('التقرير المهني خاص. اكتب للأسرة ملخصاً مستقلاً بلغة واضحة. يرى الطالب التمارين المحددة فقط.','The specialist report stays private. Write a separate plain-language summary. Students see only selected exercises.')}</p>
+ <label>{t('ملخص الأسرة','Family summary')}<textarea name="summary" required maxLength={1500} dir="auto"/></label>
+ {s.student?.submitted&&<fieldset><legend>{t('تمارين اختيارية','Optional practice')}</legend><div className="tygrid">{domains.map((d,n)=><label key={n}><input type="checkbox" name="practice" value={n}/> {d[i]}</label>)}</div></fieldset>}
+ <label><input required name="confirmed" type="checkbox"/> {t('راجعت المستلمين والمحتوى وأوافق على النشر','I checked the recipients and content and approve release')}</label>
+ <button>{t('نشر للأسرة وإسناد التمارين','Publish and assign practice')}</button>
+ </form>
+}
+
 function Review({row,i,send,previous,prior}:{prior?:Answer[],row:Row,i:number,previous?:Row,send:(a:Action)=>void}){
  const edit=useRef<HTMLFormElement>(null)
  const s=row.state,t=(a:string,b:string)=>i?b:a
- return <div className="tyreview">
+ return <><div className="tyreview">
  {s.consent&&<small>{t('موافقة ولي الأمر','Guardian consent')} · {new Date(s.consent).toLocaleString()}</small>}
  {s.consent&&!s.closed&&s.student?.submitted&&<Insights i={i} answers={s.student.answers} sample={!!prior} prior={prior??(previous?.state.report&&previous.state.student?.submitted?previous.state.student.answers:undefined)} insert={s.report||!ready(s)?undefined:(notes,plan)=>{const f=edit.current;if(!f)return;for(const [key,value] of Object.entries({notes,plan})){const field=f.elements.namedItem(key) as HTMLTextAreaElement;if(!field.value.trim())field.value=value}f.querySelector("textarea")?.focus()}}/>}
  {tracks.map(k=>s[k]?.submitted&&<div key={k}><h3>{names[k][i]} · {new Date(s[k]!.submitted!).toLocaleDateString()}</h3><Answers role={k} i={i} data={s[k]!.answers}/></div>)}
@@ -124,9 +161,11 @@ function Review({row,i,send,previous,prior}:{prior?:Answer[],row:Row,i:number,pr
  const h=d.createElement('h1');h.textContent='طيفا | TAYFA · '+t('ملخص ملاحظات غير تشخيصي','Non-diagnostic review')+' · '+row.label
  const copy=e.currentTarget.parentElement!.cloneNode(true) as HTMLElement;copy.querySelector('.tyins')?.remove();copy.querySelector('button')?.remove();copy.querySelector('details')?.remove();copy.querySelectorAll<HTMLElement>('strong,small').forEach(x=>x.style.display='block')
  d.body.append(h,copy);print.contentWindow!.print();setTimeout(()=>print.remove(),60000)
- }}>{t('طباعة التقرير','Print report')}</button></>:ready(s)&&<form ref={edit} onSubmit={e=>{e.preventDefault();send({op:'review',...Object.fromEntries(new FormData(e.currentTarget))})}}>
- <label>{t('ملاحظات الأخصائي','Specialist observations')}<textarea required name="notes" maxLength={1500}/></label>
- <label>{t('خطة الدعم والمتابعة','Support and follow-up')}<textarea required name="plan" maxLength={1500}/></label>
- <button>{t('اعتماد التقرير وإغلاق التعديل','Finalize and lock report')}</button></form>}
- </div>
+ }}>{t('طباعة التقرير','Print report')}</button></>:ready(s)&&<form ref={edit} onSubmit={e=>{e.preventDefault();send({op:(e.nativeEvent as SubmitEvent).submitter?.getAttribute('value')==='review'?'review':'draft',...Object.fromEntries(new FormData(e.currentTarget))})}}>
+ <label>{t('ملاحظات الأخصائي','Specialist observations')}<textarea defaultValue={s.draft?.notes} required name="notes" maxLength={1500}/></label>
+ <label>{t('خطة الدعم والمتابعة','Support and follow-up')}<textarea defaultValue={s.draft?.plan} required name="plan" maxLength={1500}/></label>
+ {s.draft&&<small role="status">{t('آخر حفظ خاص','Last private save')} · {new Date(s.draft.date).toLocaleString()}</small>}
+ <button value="draft" className="tyquiet">{t('حفظ مسودة خاصة','Save private draft')}</button>
+ <button value="review">{t('اعتماد التقرير وإغلاق التعديل','Finalize and lock report')}</button></form>}
+ </div>{s.report&&<FamilyRelease s={s} i={i} send={send}/>}</>
 }

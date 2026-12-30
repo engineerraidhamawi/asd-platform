@@ -1,7 +1,7 @@
 export type Role='doctor'|'patient'|'student'|'school'
 export type Answer={value:string,seconds?:number,attempts?:number,help?:string}
 export type Track={answers:Answer[],submitted?:string,supervised?:string}
-export type State={patient:Track,student?:Track,school?:Track,consent?:string,closed?:string,report?:{notes:string,plan:string,date:string}}
+export type State={patient:Track,student?:Track,school?:Track,consent?:string,closed?:string,reviewed?:boolean,draft?:{notes:string,plan:string,date:string},release?:{summary:string,activities:number[],date:string},practice?:number[],report?:{notes:string,plan:string,date:string}}
 export type Row={id:string,revision:number,createdAt:string,label:string,state:State}
 export const roles:Role[]=['doctor','patient','student','school']
 export const tracks=['patient','student','school'] as const
@@ -45,18 +45,38 @@ export function visible(s:State,role:Role):State{
  const result:State={patient:{answers:[]},consent:s.consent,closed:s.closed}
  if(role==='patient'){
    result.patient=s.patient
+   if(s.report)result.reviewed=true
+   if(s.report&&s.release&&s.consent&&!s.closed)result.release=s.release
    for(const k of ['student','school'] as const)if(s[k])result[k]={answers:[],submitted:s[k]?.submitted}
- }else if(s.consent&&!s.closed)result[role]=s[role]
+ }else if(s.consent&&!s.closed){
+   const track=s[role]
+   result[role]=track?.submitted?{answers:[],submitted:track.submitted}:track
+   if(role==='student'&&s.report&&s.release)result.practice=s.release.activities
+ }
  return result
 }
 export function ready(s:State){return !!s.consent&&!s.closed&&tracks.every(k=>!s[k]||s[k]?.submitted)}
 export function change(old:State,role:Role,input:Record<string,unknown>,now:string):State|null{
  const s=structuredClone(old),op=input.op
  const valid=(v:unknown):v is string=>typeof v==='string'&&!!v.trim()&&v.length<=1500
- if(s.closed||s.report)return null
+ if(s.closed)return null
+ if(s.report){
+   if(role!=='doctor'||!s.consent)return null
+   if(op==='unpublish'&&s.release){delete s.release;return s}
+   if(op!=='publish'||s.release||input.confirmed!==true||!valid(input.summary))return null
+   const ids=input.activities
+   if(!Array.isArray(ids)||ids.length>12||new Set(ids).size!==ids.length||
+      (ids.length&&!s.student?.submitted)||ids.some(n=>!Number.isInteger(n)||n<0||n>=options.length))return null
+   return {...s,release:{summary:input.summary.trim(),activities:ids,date:now}}
+ }
  if(op==='close'&&(role==='doctor'||role==='patient'))return {...s,closed:now}
  if(role==='doctor'){
-   if(op==='review'&&ready(s)&&valid(input.notes)&&valid(input.plan))return {...s,report:{notes:input.notes,plan:input.plan,date:now}}
+   if((op==='draft'||op==='review')&&ready(s)&&valid(input.notes)&&valid(input.plan)){
+     const record={notes:input.notes.trim(),plan:input.plan.trim(),date:now}
+     if(op==='draft')return {...s,draft:record}
+     delete s.draft
+     return {...s,report:record}
+   }
    return null
  }
  const track=s[role]
