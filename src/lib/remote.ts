@@ -25,9 +25,17 @@ student:[
  ['أي وجه يبدو سعيداً؟','Which face looks happy?'],
  ['ما الشكل التالي؟','Which shape comes next?'],
  ['ماذا تختار لتطلب الماء؟','What would you choose to ask for water?'],
- ['المس النجمة أو أشر إليها','Touch or point to the star']]
+ ['المس النجمة أو أشر إليها','Touch or point to the star'],
+ ['تذكّر الصور. بعد إخفائها اختر الصورة الوسطى.','Remember the pictures. When hidden, choose the middle one.'],
+ ['اختر الشكل الذي يشبه العينة في الشكل لا اللون.','Match the sample by shape, ignoring color.'],
+ ['أشر إلى الصورة التي يشير إليها المشرف.','Point to the picture the adult is pointing to.'],
+ ['ما الذي نحتاجه أولاً لغسل اليدين؟','What do we need first to wash our hands?'],
+ ['اختر المكان الذي تفضله للاستراحة.','Choose where you would like to take a break.'],
+ ['تتبّع المسار بإصبعك ثم اختر كيف كان النشاط.','Trace the path with your finger, then say how it felt.']]
 }
-export const options=[['🍐','🍎','🍌'],['📘','🚗','🍃'],['😢','😐','🙂'],['▲','●','■'],['🥛','💧','🥣'],['🌙','⭐','☀️']]
+export const domains=[
+ ['المطابقة البصرية','Visual matching'],['فهم التعليمات','Following instructions'],['التعبير المصوّر','Illustrated expressions'],['التسلسل','Patterns'],['طلب الاحتياجات','Requesting'],['الانتباه البصري','Visual attention'],['الذاكرة','Memory'],['تغيير قاعدة التصنيف','Rule switching'],['الانتباه المشترك','Shared attention'],['مهارات الحياة اليومية','Daily living'],['التفضيلات الحسية','Sensory preferences'],['التآزر الحركي','Motor coordination']]
+export const options=[['🍐','🍎','🍌'],['📘','🚗','🍃'],['😢','😐','🙂'],['▲','●','■'],['🥛','💧','🥣'],['🌙','⭐','☀️'],['🚗','🌻','🐟'],['🟥','🔵','🟩'],['🐱','🐰','🐶'],['🧸','🚲','💧'],['🌳','🏠','🎧'],['🙂','😐','🙁']]
 export function visible(s:State,role:Role):State{
  if(role==='doctor'){
  const copy=structuredClone(s)

@@ -1,5 +1,6 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
+import Activity from "./Activity"
 import {names,tracks,options,prompts,change,ready,visible,type Role,type Row,type State,type Answer} from '@/lib/remote'
 import './remote.css'
 type Action=Record<string,unknown>
@@ -38,6 +39,7 @@ export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar
  <button type="button" className="tyhead" aria-expanded={show} onClick={()=>open(!show)}>
  <strong>{t('التقييم عن بُعد','Remote assessment')}</strong><span>{doc?t('للمراجعة','Ready for review'):t('مهام','Tasks')} · {count}</span><b>{show?'−':'+'}</b></button>
  {show&&<fieldset disabled={busy}>
+ {doc&&<a href="/studio" target="_blank" rel="noopener" style={{color:'#086e69',fontWeight:700}}>{t('فتح الاستوديو التجريبي ↗','Open studio simulation ↗')}</a>}
  <p>{t('ملاحظات للمراجعة المهنية فقط. لا تشخيص أو درجة خطورة.','For specialist review only. No diagnosis or risk score.')}</p>
  {error&&<p role="alert">{error}</p>}
  {doc&&patientId&&!demo&&<details><summary>{t('إسناد تقييم جديد','Assign new assessment')}</summary>
@@ -87,8 +89,7 @@ function Respond({role,state,i,send}:{role:'student'|'patient'|'school',state:St
  {n===prompts[role].length?<><Answers role={role} data={part.answers} i={i}/><button onClick={()=>send({op:'submit'})}>{t('تأكيد وإرسال للأخصائي','Confirm and send to specialist')}</button></>:<>
  <small dir="ltr">{n+1} / {prompts[role].length}</small>
  <h3>{prompts[role][n][i]}</h3>
- {child?<>{n===3&&<div className="typattern" dir="ltr">● ■ ● ?</div>}
- <div className="tygrid">{options[n].map(x=><button key={x} className="tychoice" aria-pressed={choice===x} onClick={()=>{choose(x);inc(v=>Math.min(v+1,999))}}>{x}</button>)}</div>
+ {child?<><Activity n={n} i={i} value={choice} select={x=>{choose(x);inc(v=>Math.min(v+1,999))}}/>
  <label>{t('المساعدة','Assistance')}<select value={help} onChange={e=>setHelp(e.target.value)}>{Object.entries(helpText).map(([v,l])=><option key={v} value={v}>{l[i]}</option>)}</select></label>
  <button disabled={!choice} onClick={()=>answer(choice)}>{t('التالي','Next')}</button>
  <button className="tyquiet" onClick={()=>answer('skip')}>{t('تخطّي','Skip')}</button>

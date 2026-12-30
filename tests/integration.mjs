@@ -180,7 +180,7 @@ try {
     await act(student,'answer',{index:0,value:'🍎'},422)
     await act(student,'supervise',{agree:true})
     await request('remote',patient.cookie,{id:rid,op:'answer',revision:0,index:0,value:'stale'},'POST',409)
-    for(const [person,n] of [[patient,6],[teacher,4],[student,6]]){
+    for(const [person,n] of [[patient,6],[teacher,4],[student,12]]){
       for(let index=0;index<n;index++)await act(person,'answer',{index,value:person===student?'skip':person===teacher?'class':'home',seconds:3,attempts:0,help:'none'})
       await act(person,'submit')
       await act(person,'back',{},422)
@@ -188,7 +188,7 @@ try {
     const schoolView=(await listRemote(teacher.cookie))[0].state
     assert.deepEqual(schoolView.patient.answers,[])
     assert.equal(schoolView.student,undefined)
-    assert.equal((await listRemote(doctor.cookie))[0].state.student.answers.length,6)
+    assert.equal((await listRemote(doctor.cookie))[0].state.student.answers.length,12)
     await act(doctor,'review',{notes:'private',plan:'support'})
     await act(doctor,'review',{notes:'replace',plan:'replace'},422)
     assert.equal((await listRemote(patient.cookie))[0].state.report,undefined)
