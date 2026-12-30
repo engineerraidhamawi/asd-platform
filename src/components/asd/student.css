@@ -1,0 +1,17 @@
+.tysession{margin:12px auto;max-width:760px;background:#f0faf7;color:#163f51;border:1px solid #cce4df;border-radius:20px;padding:clamp(12px,3vw,24px);text-align:center}
+.tysession .tstep,.tysession .twarm{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.tysession .twarm{justify-content:center}
+.tysession .twarm button{font-size:clamp(32px,6vw,56px);background:white;min-width:60px;border-color:#96ccc4}
+.tysession button svg{display:inline;vertical-align:middle;margin-inline-end:5px}
+.tysession button{min-height:44px}
+.tysession button[aria-pressed=true]{border:2px solid #08786d;background:#dcf7ee;color:#10584a}
+.tysession .tychoice{min-height:clamp(90px,18vw,146px);font-size:clamp(40px,10vw,76px);margin:0;padding:6px}
+.tysession progress{display:block;width:100%;height:8px;accent-color:#067167;margin:10px 0}
+.tysession h3{font-size:clamp(20px,3vw,26px);margin:14px 0}
+.tysession select{background:white;color:#1b3d4d;border:1px solid #adcaca;border-radius:10px;padding:7px;max-width:100%}
+.tysession .tbreak{padding:24px 0}.tysession .tbreak>svg{margin:auto;color:#167363}
+.tysession.calm{background:#f6f5f0;color:#333d43;border-color:#dbddd5}
+.tysession.calm *{transition:none!important;animation:none!important;box-shadow:none!important}
+.tysession.calm .tychoice{filter:saturate(.62)}
+.tysession.calm button[aria-pressed=true]{background:#e2eee7;border-color:#426757}
+@media(max-width:540px){.tysession .tygrid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}.tysession .tstep button{margin:3px 0;padding:7px 9px}.tysession .tychoice{min-width:0;width:100%}}

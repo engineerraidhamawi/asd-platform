@@ -1,6 +1,6 @@
 export type Role='doctor'|'patient'|'student'|'school'
 export type Answer={value:string,seconds?:number,attempts?:number,help?:string}
-export type Track={answers:Answer[],submitted?:string,supervised?:string}
+export type Track={band?:string,quiet?:boolean,pending?:Answer,answers:Answer[],submitted?:string,supervised?:string}
 export type Goal={
  title:string,exercise:number,weekly:number,trials:number,baseline:number,target:number,due:string,
  shared:boolean,closed:boolean,created:string,
@@ -99,6 +99,7 @@ export const options=[['🍐','🍎','🍌'],['📘','🚗','🍃'],['😢','�
 export function visible(s:State,role:Role):State{
  if(role==='doctor'){
  const copy=structuredClone(s)
+ if(copy.student)delete copy.student.pending
  for(const k of tracks){const part=copy[k];if(part&&!part.submitted)part.answers=part.answers.map(()=>({value:''}))}
  return copy
  }
@@ -181,15 +182,21 @@ export function change(old:State,role:Role,input:Record<string,unknown>,now:stri
  if(!s.consent)return role==='patient'&&op==='consent'&&input.agree===true?{...s,consent:now}:null
  if(role==='student'&&!track.supervised){
    if(op!=='supervise'||input.agree!==true)return null
-   track.supervised=now;return s
+   const band=input.band??'7-10'
+   if(typeof band!=='string'||!['4-6','7-10','11+','custom'].includes(band))return null
+   track.band=band;track.quiet=input.quiet===true;track.supervised=now;return s
  }
  const n=track.answers.length
  if(op==='submit'&&n===prompts[role].length){track.submitted=now;return s}
- if(op==='back'&&n){track.answers.pop();return s}
- if(op!=='answer'||input.index!==n||n>=prompts[role].length||!valid(input.value))return null
+ if(op==='back'&&n){track.answers.pop();delete track.pending;return s}
+ const saving=role==='student'&&op==='checkpoint'
+ if(saving&&input.index===n&&n<options.length&&typeof input.quiet==='boolean')track.quiet=input.quiet
+ if((op!=='answer'&&!saving)||input.index!==n||n>=prompts[role].length||!valid(input.value))return null
  if(role==='student'){
    const {value,seconds,attempts,help}=input
-   if(![...options[n],'skip'].includes(value)||typeof seconds!=='number'||!Number.isSafeInteger(seconds)||seconds<0||seconds>86400||typeof attempts!=='number'||!Number.isInteger(attempts)||attempts<0||attempts>999||(!attempts&&value!=='skip')||typeof help!=='string'||!['none','hint','assisted'].includes(help))return null
+   if(![...options[n],saving?'empty':'skip'].includes(value)||typeof seconds!=='number'||!Number.isSafeInteger(seconds)||seconds<0||seconds>86400||typeof attempts!=='number'||!Number.isInteger(attempts)||attempts<0||attempts>999||(!attempts&&value!=='skip'&&value!=='empty')||typeof help!=='string'||!['none','hint','assisted'].includes(help))return null
+   if(saving){track.pending={value,seconds,attempts,help};return s}
+   delete track.pending
    track.answers.push({value,seconds,attempts,help})
  }else track.answers.push({value:input.value.trim()})
  return s

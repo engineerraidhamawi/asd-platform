@@ -178,7 +178,17 @@ try {
     await act(patient,'consent',{agree:true})
     await act(doctor,'review',{notes:'test',plan:'test'},422)
     await act(student,'answer',{index:0,value:'🍎'},422)
-    await act(student,'supervise',{agree:true})
+    await act(student,'supervise',{agree:true,band:'invalid'},422)
+    await act(student,'supervise',{agree:true,band:'4-6'})
+    const checkpoint={index:0,value:'🍎',seconds:4,attempts:1,help:'hint',quiet:true}
+    await act(patient,'checkpoint',checkpoint,422)
+    await act(student,'checkpoint',{...checkpoint,index:1},422)
+    await act(student,'checkpoint',checkpoint)
+    const resumed=(await listRemote(student.cookie))[0].state.student
+    assert.equal(resumed.pending.value,'🍎')
+    assert.ok(resumed.quiet&&resumed.band==='4-6'&&resumed.answers.length===0)
+    for(const c of [patient,teacher,doctor])assert.equal((await listRemote(c.cookie))[0].state.student?.pending,undefined)
+    console.log('Student checkpoint, pacing and draft isolation passed')
     await request('remote',patient.cookie,{id:rid,op:'answer',revision:0,index:0,value:'stale'},'POST',409)
     for(const [person,n] of [[patient,6],[teacher,4],[student,12]]){
       for(let index=0;index<n;index++)await act(person,'answer',{index,value:person===student?'skip':person===teacher?'class':'home',seconds:3,attempts:0,help:'none'})

@@ -2,12 +2,12 @@
 import {useEffect,useRef,useState} from 'react'
 import {Volume2,RotateCcw} from 'lucide-react'
 import {prompts,options,domains} from '@/lib/remote'
-export default function Activity({i,n,value,select}:{i:number,n:number,value:string,select:(x:string)=>void}){
+export default function Activity({i,n,value,select,quiet=false}:{quiet?:boolean,i:number,n:number,value:string,select:(x:string)=>void}){
  const t=(a:string,b:string)=>i?b:a
  const [hidden,hide]=useState(false),[notice,say]=useState('')
  const canvas=useRef<HTMLCanvasElement>(null)
  const utterance=useRef<SpeechSynthesisUtterance|null>(null)
- useEffect(()=>()=>{if(utterance.current)window.speechSynthesis?.cancel()},[])
+ useEffect(()=>()=>{if(utterance.current)window.speechSynthesis?.cancel()},[quiet,i])
  function speak(){
  const voice=window.speechSynthesis
  if(!voice)return say(t('الصوت غير متاح','Speech unavailable'))
@@ -18,7 +18,7 @@ export default function Activity({i,n,value,select}:{i:number,n:number,value:str
  utterance.current=text;text.onerror=()=>say(t('اقرأ التعليمات بصوتك','Read the prompt aloud'));voice.speak(text)
  }
  return <div className="tyactivity">
- <div className="tyline"><small>{domains[n][i]}</small><button type="button" className="tyquiet" onClick={speak}><Volume2 size={16} style={{display:'inline'}}/> {t('استمع','Listen')}</button></div>
+ <div className="tyline"><small>{domains[n][i]}</small>{!quiet&&<button type="button" className="tyquiet" onClick={speak}><Volume2 size={16} style={{display:'inline'}}/> {t('استمع','Listen')}</button>}</div>
  {notice&&<p role="status">{notice}</p>}
  {n===3&&<div className="typattern" dir="ltr">● ■ ● ?</div>}
  {n===6&&!hidden&&<div><div className="typattern" dir="ltr">🐟 🚗 🌻</div><button onClick={()=>hide(true)}>{t('إخفاء الصور','Hide pictures')}</button></div>}

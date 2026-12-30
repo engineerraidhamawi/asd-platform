@@ -1,5 +1,6 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
+import StudentSession from './StudentSession'
 import Reports from './Reports'
 import {Center,Receipt} from './Communications'
 import Workboard from './Workboard'
@@ -81,7 +82,7 @@ export default function Remote({role,ar,patientId,mask=false,demo,board=false,sa
  {(doc||role==='patient')&&<Receipt key={r.id+(s.channel??'portal')} row={r} i={i} send={doc?undefined:sendRow}/>}
  {role==='patient'&&s.release&&s.opened&&<><FamilyRelease s={s} i={i}/><Reports row={r} family sample={!!demo} i={i}/></>}
  {role==='student'&&s.practice&&<Practice ids={s.practice} i={i}/>}
- {role==='doctor'?<Review sample={!!samples||!!demo} row={mask?{...r,label:r.id.slice(-6)}:r} i={i} send={sendRow} prior={demo?.prior} previous={previous(r)}/>:s.consent&&s[role]&&!s[role]?.submitted&&<Respond key={role+r.id+s[role]?.answers.length+!!s[role]?.supervised} role={role} state={s} i={i} send={sendRow}/>}
+ {role==='doctor'?<Review sample={!!samples||!!demo} row={mask?{...r,label:r.id.slice(-6)}:r} i={i} send={sendRow} prior={demo?.prior} previous={previous(r)}/>:s.consent&&s[role]&&!s[role]?.submitted&&(role==='student'?<StudentSession part={s.student!} i={i} send={sendRow} demo={!!demo}/>:<Respond key={role+r.id+s[role]?.answers.length} role={role} state={s} i={i} send={sendRow}/>)}
  {(doc||role==='patient')&&!s.report&&!s.reviewed&&<button className="tyquiet" onClick={()=>{if(confirm(t('إيقاف المشاركة وإغلاق التقييم؟ تبقى السجلات محفوظة.','Close this assessment? Existing records are retained.')))sendRow({op:'close'})}}>{t('إيقاف المشاركة','End participation')}</button>}
  </>}
  </article>
@@ -90,26 +91,17 @@ export default function Remote({role,ar,patientId,mask=false,demo,board=false,sa
  </section>}</>
 }
 
-function Respond({role,state,i,send}:{role:'student'|'patient'|'school',state:State,i:number,send:(a:Action)=>void}){
+function Respond({role,state,i,send}:{role:'patient'|'school',state:State,i:number,send:(a:Action)=>void}){
  const part=state[role]!,n=part.answers.length,t=(a:string,b:string)=>i?b:a
- const [choice,choose]=useState(''),[tries,inc]=useState(0),[help,setHelp]=useState('none'),[paused,pause]=useState(false)
- const start=useRef(Date.now()),elapsed=useRef(0)
- const child=role==='student'
- if(child&&!part.supervised)return <button onClick={()=>send({op:'supervise',agree:true})}>{t('أنا المشرف البالغ والطفل مستعد للمشاركة','I am supervising and the child agrees to participate')}</button>
- if(paused)return <button onClick={()=>{start.current=Date.now();pause(false)}}>{t('متابعة','Resume')}</button>
- const answer=(value:string)=>send({op:'answer',index:n,value,...(child?{seconds:Math.min(86400,Math.max(0,Math.round((elapsed.current+Date.now()-start.current)/1000))),attempts:tries,help}:{})})
+ const [choice,choose]=useState('')
+ const answer=(value:string)=>send({op:'answer',index:n,value})
  return <div>
  {n===prompts[role].length?<><Answers role={role} data={part.answers} i={i}/><button onClick={()=>send({op:'submit'})}>{t('تأكيد وإرسال للأخصائي','Confirm and send to specialist')}</button></>:<>
  <small dir="ltr">{n+1} / {prompts[role].length}</small>
  <h3>{prompts[role][n][i]}</h3>
- {child?<><Activity n={n} i={i} value={choice} select={x=>{choose(x);inc(v=>Math.min(v+1,999))}}/>
- <label>{t('المساعدة','Assistance')}<select value={help} onChange={e=>setHelp(e.target.value)}>{Object.entries(helpText).map(([v,l])=><option key={v} value={v}>{l[i]}</option>)}</select></label>
- <button disabled={!choice} onClick={()=>answer(choice)}>{t('التالي','Next')}</button>
- <button className="tyquiet" onClick={()=>answer('skip')}>{t('تخطّي','Skip')}</button>
- <button className="tyquiet" onClick={()=>{elapsed.current+=Date.now()-start.current;pause(true)}}>{t('استراحة','Pause')}</button></>:<>
  <textarea maxLength={1500} aria-label={prompts[role][n][i]} value={choice} onChange={e=>choose(e.target.value)}/>
  <button disabled={!choice.trim()} onClick={()=>answer(choice)}>{t('حفظ ومتابعة','Save and continue')}</button>
- <button className="tyquiet" onClick={()=>answer(t('لم ألاحظ','Not observed'))}>{t('لم ألاحظ','Not observed')}</button></>}
+ <button className="tyquiet" onClick={()=>answer(t('لم ألاحظ','Not observed'))}>{t('لم ألاحظ','Not observed')}</button>
  </>}
  {!!n&&<button className="tyquiet" onClick={()=>{if(confirm(t('حذف آخر إجابة لإعادتها؟','Remove the last response to repeat it?')))send({op:'back'})}}>{t('إعادة السؤال السابق','Repeat previous question')}</button>}
  </div>
@@ -159,6 +151,7 @@ function Review({row,i,send,previous,prior,sample}:{sample:boolean,prior?:Answer
  return <><div className="tyreview">
  {s.consent&&<small>{t('موافقة ولي الأمر','Guardian consent')} · {new Date(s.consent).toLocaleString()}</small>}
  {s.consent&&!s.closed&&s.student?.submitted&&<Insights i={i} answers={s.student.answers} sample={!!prior} prior={prior??(previous?.state.report&&previous.state.student?.submitted?previous.state.student.answers:undefined)} insert={s.report||!ready(s)?undefined:(notes,plan)=>{const f=edit.current;if(!f)return;for(const [key,value] of Object.entries({notes,plan})){const field=f.elements.namedItem(key) as HTMLTextAreaElement;if(!field.value.trim())field.value=value}f.querySelector("textarea")?.focus()}}/>}
+ {s.student?.submitted&&s.student.band&&<small>{t('إيقاع الجلسة حسب اختيار المشرف','Supervisor-selected pacing')} · <bdi>{s.student.band}</bdi> · {t('الوقت هو مدة النشاط مع استبعاد الاستراحات المسجلة، ولا يقيس الانتباه.','Time excludes recorded breaks and does not measure attention.')}</small>}
  {tracks.map(k=>s[k]?.submitted&&<div key={k}><h3>{names[k][i]} · {new Date(s[k]!.submitted!).toLocaleDateString()}</h3><Answers role={k} i={i} data={s[k]!.answers}/></div>)}
  {previous?.state.report&&<details><summary>{t('مقارنة مع التقييم السابق','Compare previous review')} · {new Date(previous.createdAt).toLocaleDateString()}</summary>
  <p>{previous.state.report.notes}</p><p>{previous.state.report.plan}</p>
