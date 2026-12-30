@@ -1,5 +1,6 @@
 'use client'
 import {useEffect,useState,useRef} from 'react'
+import Workboard from './Workboard'
 import Plan from './Plan'
 import Insights from "./Insights"
 import Activity from "./Activity"
@@ -7,7 +8,7 @@ import {domains,names,tracks,options,prompts,change,ready,visible,type Role,type
 import './remote.css'
 type Action=Record<string,unknown>
 const helpText:Record<string,string[]>={none:['مستقل','Independent'],hint:['تلميح','Prompt'],assisted:['مساعدة','Assisted']}
-export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar:boolean,patientId?:string,mask?:boolean,demo?:{prior?:Answer[],row:Row,update:(s:State)=>void}}){
+export default function Remote({role,ar,patientId,mask=false,demo,board=false,samples}:{board?:boolean,samples?:{rows:Row[],update:(id:string,s:State)=>void},role:Role,ar:boolean,patientId?:string,mask?:boolean,demo?:{prior?:Answer[],row:Row,update:(s:State)=>void}}){
  const t=(a:string,b:string)=>ar?a:b,i=ar?0:1,doc=role==='doctor'
  const [rows,set]=useState<Row[]>([]),[busy,wait]=useState(false),[error,say]=useState(''),[active,pick]=useState(''),[show,open]=useState(!!demo||!!patientId||!doc)
  const seq=useRef(0)
@@ -16,15 +17,16 @@ export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar
   if(demo)return
   const n=++seq.current
   try{const r=await fetch(url,{cache:'no-store'});if(!r.ok)throw Error()
-   const data=await r.json();if(n===seq.current)set(data)
-  }catch{say(t('تعذر التحديث، أعد المحاولة','Refresh failed. Retry.'))}
+   const data=await r.json();if(n===seq.current){set(data);if(board)pick(old=>data.some((x:Row)=>x.id===old&&!x.state.closed)?old:"")}
+  }catch{if(n!==seq.current)return;if(board){set([]);pick('')}say(t('تعذر التحديث، أعد المحاولة','Refresh failed. Retry.'))}
  }
- useEffect(()=>{if(demo)return;read();const h=setInterval(()=>{if(!document.hidden)read()},20000);return()=>{seq.current++;clearInterval(h)}},[url,role])
- const list=demo?[{...demo.row,state:visible(demo.row.state,role)}]:rows
+ useEffect(()=>{if(demo||samples)return;read();const h=setInterval(()=>{if(!document.hidden)read()},20000);return()=>{seq.current++;clearInterval(h)}},[url,role])
+ const list=samples?samples.rows:demo?[{...demo.row,state:visible(demo.row.state,role)}]:rows
  const send=async(a:Action,r?:Row)=>{
  if(busy)return
  wait(true);say('')
  try{
+ if(samples&&r){const next=change(r.state,role,a,new Date().toISOString());if(next)samples.update(r.id,next);else say(t('راجع القيم المدخلة','Check the entered values'));return}
  if(demo){
  const result=change(demo.row.state,role,a,new Date().toISOString())
  if(result)demo.update(result);else say(t('هذه الخطوة غير متاحة','Step unavailable'))
@@ -37,9 +39,11 @@ export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar
  }
  const previous=(r:Row)=>patientId?list.find(x=>x.createdAt<r.createdAt&&x.state.report):undefined
  const count=list.filter(r=>!r.state.closed&&!r.state.report&&(doc?ready(r.state):!r.state[role as 'patient']?.submitted)).length
- return <section className="tyr" dir={ar?'rtl':'ltr'}>
- <button type="button" className="tyhead" aria-expanded={show} onClick={()=>open(!show)}>
- <strong>{t('التقييم عن بُعد','Remote assessment')}</strong><span>{doc?t('للمراجعة','Ready for review'):t('مهام','Tasks')} · {count}</span><b>{show?'−':'+'}</b></button>
+ return <>{board&&doc&&<Workboard rows={list} ar={ar} mask={mask} active={active} pick={id=>{pick(id);open(!!id)}}/>}
+ {board&&error&&!active&&<p role="alert">{error}</p>}
+ {(!board||active)&&<section className="tyr" dir={ar?'rtl':'ltr'}>
+ {!board&&<button type="button" className="tyhead" aria-expanded={show} onClick={()=>open(!show)}>
+ <strong>{t('التقييم عن بُعد','Remote assessment')}</strong><span>{doc?t('للمراجعة','Ready for review'):t('مهام','Tasks')} · {count}</span><b>{show?'−':'+'}</b></button>}
  {show&&<fieldset disabled={busy}>
  {doc&&<a href="/studio" target="_blank" rel="noopener" style={{color:'#086e69',fontWeight:700}}>{t('فتح الاستوديو التجريبي ↗','Open studio simulation ↗')}</a>}
  <p>{t('ملاحظات للمراجعة المهنية فقط. لا تشخيص أو درجة خطورة.','For specialist review only. No diagnosis or risk score.')}</p>
@@ -50,9 +54,9 @@ export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar
  {tracks.map(k=><label key={k}>{names[k][i]} {k==='patient'?'*':t('(اختياري)','(optional)')}<input type="email" name={k==='patient'?'guardian':k} required={k==='patient'} autoComplete="off"/></label>)}
  <label><input required type="checkbox"/> {t('تحققت من هوية ولي الأمر وصحة ربط الحسابات بهذا الطفل.','I verified guardianship and the account assignments for this child.')}</label>
  <button>{t('إسناد','Assign')}</button></form></details>}
- {!demo&&<div className="tyline"><small>{doc&&!patientId?t('للإسناد افتح ملف الطفل من المرضى','Assign from the child’s patient record'):t('تُحفظ كل خطوة عند المتابعة','Each step saves on Next')}</small><button onClick={()=>{say('');read()}}>{t('تحديث','Refresh')}</button></div>}
+ {!demo&&!samples&&<div className="tyline"><small>{doc&&!patientId?t('للإسناد افتح ملف الطفل من المرضى','Assign from the child’s patient record'):t('تُحفظ كل خطوة عند المتابعة','Each step saves on Next')}</small><button onClick={()=>{say('');read()}}>{t('تحديث','Refresh')}</button></div>}
  {!list.length&&<p>{t('لا توجد مهام متاحة حالياً','No tasks available')}</p>}
- {list.map(r=>{
+ {list.filter(x=>!board||x.id===active).map(r=>{
  const s=r.state,expanded=!!demo||active===r.id
  const sendRow=(a:Action)=>send(a,r)
  return <article key={r.id}>
@@ -79,7 +83,7 @@ export default function Remote({role,ar,patientId,mask=false,demo}:{role:Role,ar
  </article>
  })}
  </fieldset>}
- </section>
+ </section>}</>
 }
 
 function Respond({role,state,i,send}:{role:'student'|'patient'|'school',state:State,i:number,send:(a:Action)=>void}){

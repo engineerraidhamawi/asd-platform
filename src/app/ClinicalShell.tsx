@@ -133,11 +133,12 @@ export function ClinicalShell({children,logout}:{children:ReactNode,logout:()=>v
         <button title={tr('تسجيل الخروج','Sign out')} aria-label={tr('تسجيل الخروج','Sign out')} onClick={logout}><LogOut size={19}/></button>
       </header>
       <main data-view={view} key={view+String(privacy)+String(useAppStore.getState().selectedPatientId)} className="c-main">
-        {(home||mode==='reports')&&<Remote role="doctor" ar={ar} mask={privacy}/>}
+        {mode==='reports'&&<Remote role="doctor" ar={ar} mask={privacy}/>}
         {!mode?<>{view==='choose-patient'&&<h2 className="mb-5">{tr('اختر مريضاً لبدء تقييم جديد','Select a patient to start an assessment')}</h2>}{children}</>:<>
           <div className="c-title"><div><h1>{title}</h1><p>{date(new Date())}</p></div>
             <div className="c-actions"><button onClick={()=>go('choose-patient')}><Plus/>{tr('تقييم جديد','New assessment')}</button><button onClick={()=>go('register-patient')}><UserPlus/>{tr('إضافة مريض','Add patient')}</button></div>
           </div>
+          {home&&<Remote role="doctor" board ar={ar} mask={privacy}/>}
           {error?<button className="c-panel" onClick={()=>reload(n=>n+1)}>{tr('تعذر تحميل البيانات. إعادة المحاولة','Could not load data. Retry')}</button>:loading?<p role="status">{tr('جارٍ التحميل…','Loading…')}</p>:report?<><button className="mb-4" onClick={()=>setReport(undefined)}>{tr('العودة إلى التقارير','Back to reports')} · <bdi>{code(report.row.patientId)}</bdi> · {date(new Date(report.row.updatedAt))}</button><ResultsView answers={report.answers}/>
           {!report.row.reviewed&&<button className="c-primary" disabled={busy} onClick={async()=>{
             setBusy(true)
