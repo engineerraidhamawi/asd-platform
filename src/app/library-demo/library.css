@@ -1,0 +1,22 @@
+.tlib{min-height:100vh;background:#f1f6f7;color:#17374e;padding:20px max(14px,calc((100vw - 1200px)/2));font:15px/1.6 "IBM Plex Sans Arabic",Tahoma,Arial,sans-serif}
+.tlib header,.libtop,.tlib nav button,.tlib label{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.tlib header{background:#102c40;color:white;border-radius:16px;padding:14px 20px}
+.tlib h1{font-size:21px;font-weight:bold;flex:1}
+.tlib button,.tlib select{padding:7px 12px;border:1px solid #c1d6dc;background:white;color:#116361;border-radius:10px;font-weight:600;cursor:pointer;margin:3px;max-width:100%}
+.tlib button:hover,.tlib .libprimary,.tlib button[aria-pressed=true]{color:white;background:#096c67}
+.tlib svg{display:inline;vertical-align:middle}
+.tlib .libnotice{color:#754814;background:#fff3d8;border-radius:9px;padding:8px 14px;margin:12px 0}
+.libgrid{display:grid;grid-template-columns:215px minmax(0,1.35fr) minmax(310px,1fr);gap:14px;margin:12px 0}
+.libcard{border:1px solid #d5e4e6;background:white;padding:16px;border-radius:16px;min-width:0}
+.tlib nav button{width:100%;margin:0 0 7px;text-align:start}
+.tlib .libscene{display:flex;justify-content:center;align-items:center;gap:4px;min-height:150px;margin:14px 0;background:#eef9f8;border-radius:15px}
+.tlib .libscene button{background:transparent;color:inherit;font-size:clamp(38px,5vw,68px);border:0;padding:3px}
+.tlib .libscene button:active{background:#c9e6df}
+.tlib h2{font-size:20px;font-weight:bold;margin:10px 0 16px}
+.tlib small{color:#425d70}
+.libguide{padding:10px 12px;background:#eff6fa;border-radius:10px;margin:12px 0}
+.tlib label{font-size:14px;margin:4px 0}
+.tlib details{margin-top:12px}
+.tlib summary,.tlib a{cursor:pointer;color:#006962;font-weight:bold}
+@media(max-width:1000px){.libgrid{grid-template-columns:minmax(0,1fr) minmax(290px,1fr)}.tlib nav{grid-column:1/-1;display:flex;overflow:auto;gap:6px}.tlib nav button{width:auto;flex-wrap:nowrap;white-space:nowrap}}
+@media(max-width:720px){.libgrid{grid-template-columns:minmax(0,1fr)}.tlib h1{font-size:16px}.tlib header{padding:9px}.tlib header img{width:68px}.tlib .libscene{min-height:115px}.tlib .libcard{padding:11px}.tlib label{font-size:13px}.tlib select{padding:6px}}

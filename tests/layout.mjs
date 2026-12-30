@@ -327,5 +327,33 @@ export async function verifyLayout(origin,accounts){
     await page.locator('.stmenu button').last().click()
     await page.locator('.tyactivity canvas').waitFor()
     console.log('Studio synthetic clip creation and deletion passed')
+    await page.goto(origin+'/library-demo')
+    await page.getByText('English',{exact:true}).click()
+    const promptsSeen=new Set()
+    for(let b=0;b<3;b++){
+      await page.locator('[data-band]').nth(b).click()
+      for(let d=0;d<7;d++){
+        await page.locator('[data-domain]').nth(d).click()
+        promptsSeen.add(await page.locator('.tlib h2').innerText())
+      }
+    }
+    assert.equal(promptsSeen.size,21)
+    await page.locator('[data-domain]').nth(4).click()
+    await page.getByText('Hide pictures',{exact:true}).click()
+    assert.equal(await page.locator('.libscene button').count(),0)
+    await page.getByText('Present activity',{exact:true}).click()
+    assert.equal(await page.locator('.tlib select').count(),0)
+    await page.getByText('Return to supervisor',{exact:true}).click()
+    const fields=page.locator('.tlib select')
+    for(let idx=0;idx<6;idx++)await fields.nth(idx).selectOption(idx===5?'2':'1')
+    await page.getByText('Discuss the disagreement').waitFor()
+    assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth))
+    await page.reload()
+    await page.getByText('English',{exact:true}).click()
+    await page.getByTestId('summary').getByText('1/21',{exact:true}).waitFor()
+    const exported=page.waitForEvent('download')
+    await page.getByText('Export review').click()
+    assert.equal((await exported).suggestedFilename(),'TAYFA-OBS-01.json')
+    console.log('All 21 activity prompts, presentation, review persistence and export passed')
   } finally {await browser.close()}
 }

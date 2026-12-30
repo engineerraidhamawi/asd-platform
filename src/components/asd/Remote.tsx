@@ -44,6 +44,7 @@ export default function Remote({role,ar,patientId,mask=false,demo,board=false,sa
  const count=list.filter(r=>!r.state.closed&&(role==='patient'&&r.state.release?!r.state.ack:!r.state.report&&(doc?ready(r.state):!r.state[role as 'patient']?.submitted))).length
  return <>{board&&doc&&<Workboard rows={list} ar={ar} mask={mask} active={active} pick={id=>{pick(id);open(!!id)}}/>}
  {board&&doc&&<Center i={i} rows={list} mask={mask} pick={id=>{pick(id);open(true)}}/>}
+ {board&&doc&&<a href="/library-demo" target="_blank" rel="noopener" className="block my-3 underline font-bold text-teal-700">{t("مكتبة الأنشطة · تجربة المراجعة","Activity library · Review sandbox")} ↗</a>}
  {board&&error&&!active&&<p role="alert">{error}</p>}
  {(!board||active)&&<section className="tyr" dir={ar?'rtl':'ltr'}>
  {!board&&<button type="button" className="tyhead" aria-expanded={show} onClick={()=>open(!show)}>
