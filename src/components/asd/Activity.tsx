@@ -2,7 +2,7 @@
 import {useEffect,useRef,useState} from 'react'
 import {Volume2,RotateCcw} from 'lucide-react'
 import {prompts,options,domains} from '@/lib/remote'
-export default function Activity({i,n,value,select,quiet=false}:{quiet?:boolean,i:number,n:number,value:string,select:(x:string)=>void}){
+export default function Activity({i,n,value,select,quiet=false,trace}:{trace?:(event:"start"|"end"|"cancel")=>void,quiet?:boolean,i:number,n:number,value:string,select:(x:string)=>void}){
  const t=(a:string,b:string)=>i?b:a
  const [hidden,hide]=useState(false),[notice,say]=useState('')
  const canvas=useRef<HTMLCanvasElement>(null)
@@ -27,7 +27,9 @@ export default function Activity({i,n,value,select,quiet=false}:{quiet?:boolean,
  {n===11&&<div style={{position:'relative',background:'#eef9f8',borderRadius:18}}>
  <svg viewBox="0 0 480 125" width="100%" aria-hidden="true"><path d="M28 66 Q120 -33 240 65 T450 65" fill="none" stroke="#719aab" strokeWidth="6" strokeDasharray="9 9"/><circle cx="28" cy="66" r="13" fill="#08786b"/><circle cx="450" cy="65" r="13" fill="#d48622"/></svg>
  <canvas aria-label={t('مسار تجريبي لا يُحفظ','Practice path, not stored')} ref={canvas} width="960" height="250" style={{position:'absolute',inset:0,width:'100%',height:'100%',touchAction:'none'}}
- onPointerDown={e=>{const el=e.currentTarget,ctx=el.getContext('2d')!;el.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(e.nativeEvent.offsetX*960/el.clientWidth,e.nativeEvent.offsetY*250/el.clientHeight)}}
+ onPointerUp={e=>{if(e.currentTarget.hasPointerCapture(e.pointerId))trace?.('end')}}
+ onPointerCancel={()=>trace?.('cancel')}
+ onPointerDown={e=>{trace?.('start');const el=e.currentTarget,ctx=el.getContext('2d')!;el.setPointerCapture(e.pointerId);ctx.beginPath();ctx.moveTo(e.nativeEvent.offsetX*960/el.clientWidth,e.nativeEvent.offsetY*250/el.clientHeight)}}
  onPointerMove={e=>{const el=e.currentTarget;if(!el.hasPointerCapture(e.pointerId))return;const ctx=el.getContext('2d')!;ctx.lineWidth=9;ctx.lineCap='round';ctx.strokeStyle='#08786b';ctx.lineTo(e.nativeEvent.offsetX*960/el.clientWidth,e.nativeEvent.offsetY*250/el.clientHeight);ctx.stroke()}}/>
  <button type="button" style={{position:'relative'}} className="tyquiet" onClick={()=>canvas.current?.getContext('2d')?.clearRect(0,0,960,250)}><RotateCcw size={14} style={{display:'inline'}}/> {t('مسح المسار','Clear path')}</button>
  <small>{t('الرسم للتدريب فقط ولا يُحفظ','Practice only. Drawing is not stored.')}</small></div>}

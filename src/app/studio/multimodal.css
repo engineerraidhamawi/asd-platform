@@ -1,0 +1,16 @@
+.mmmetrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
+.mmmetrics div{background:#eff7f8;color:#365367;padding:8px;border-radius:9px;font-size:12px}
+.mmmetrics strong{display:block;font-size:17px;color:#075d57}
+.mmstrip{position:relative;background:#e4edf1;border-radius:5px;margin:14px 4px 7px;height:23px}
+.mmstrip i,.mmstrip b{position:absolute;top:4px;width:3px;height:15px;border-radius:3px}
+.mmstrip b{background:#18364d;top:-3px;height:29px;width:2px}
+.mmtimeline input[type=range]{width:100%;accent-color:#006e68}
+.mmtimeline select{border:1px solid #acced1;border-radius:8px;padding:7px;max-width:100%;background:white}
+.studio .mmrow{display:flex;align-items:center;gap:4px;min-width:0}
+.studio .mmrow button:first-child{flex:1;flex-wrap:wrap;justify-content:flex-start}
+.studio .mmrow button[aria-current=time]{background:#deefe9;border-color:#11887a}
+.studio .mmrow button span{color:#70420c}
+.studio .mmtimeline .stmarks{max-height:210px;margin-top:8px}
+.studio .mmquick{display:flex;flex-wrap:wrap;gap:4px;margin:7px 0 12px}
+.studio .mmquick button{font-size:13px}
+@media(max-width:760px){.studio .studioGrid{display:flex;flex-direction:column}.studio .studioGrid>div,.studio .studioGrid>section{width:100%}.studio .studioGrid>div:last-child{order:-1}.studio .mmmetrics strong{font-size:14px}}
